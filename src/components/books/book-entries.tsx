@@ -107,6 +107,17 @@ export function BookEntries({ canEnter }: { canEnter: boolean }) {
       ),
   });
 
+  // What each kind of entry must have picked before it can be saved.
+  const paidFromAccount = kind === "expense" && expenseFrom === "account";
+  const picked =
+    kind === "contra"
+      ? accountId !== "" && toAccountId !== "" && accountId !== toAccountId
+      : kind === "party_settlement"
+        ? partyId !== "" && toPartyId !== "" && partyId !== toPartyId
+        : kind === "expense"
+          ? headKey !== "" && (paidFromAccount ? accountId !== "" : partyId !== "")
+          : partyId !== "";
+
   const refresh = () => {
     refreshBooks(queryClient);
   };
@@ -321,7 +332,7 @@ export function BookEntries({ canEnter }: { canEnter: boolean }) {
           </div>
           <Button
             className="h-11 w-full"
-            disabled={save.isPending || !(Number(amount) > 0) || !date}
+            disabled={save.isPending || !(Number(amount) > 0) || !date || !picked}
             onClick={() => void inFlight.run("save-book-entry", () => save.mutateAsync().catch(() => undefined))}
           >
             {save.isPending ? "Saving…" : "Save entry"}
@@ -344,6 +355,12 @@ export function BookEntries({ canEnter }: { canEnter: boolean }) {
         {entries.isLoading && <p className="text-sm text-muted-foreground">Loading…</p>}
         {entries.isSuccess && entries.data.length === 0 && (
           <p className="text-sm text-muted-foreground">No entries yet.</p>
+        )}
+        {entries.isSuccess && entries.data.length === 100 && (
+          <p className="mb-2 text-xs text-muted-foreground">
+            Showing the latest 100 entries. Older ones are in the Daybook and in each ledger's
+            statement.
+          </p>
         )}
         <div className="divide-y divide-border">
           {(entries.data ?? []).map((row: any) => {

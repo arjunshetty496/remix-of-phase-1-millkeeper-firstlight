@@ -52,6 +52,8 @@ export const Route = createFileRoute("/_authenticated/accounts")({
 });
 
 import { todayInIndia } from "@/lib/books";
+import { fetchStatement } from "@/lib/books-data";
+import { refreshBooks } from "@/lib/books-refresh";
 
 const NO_HOLDER = "none";
 const today = todayInIndia;
@@ -181,6 +183,7 @@ function AccountsPage() {
       toast.success(t("Account saved"));
       void queryClient.invalidateQueries({ queryKey: ["accounts"] });
       void queryClient.invalidateQueries({ queryKey: ["account-balances"] });
+      refreshBooks(queryClient);
       setForm(null);
     },
     onError: (error: Error) => toast.error(error.message),
@@ -466,26 +469,10 @@ function AccountsPage() {
 
 function AccountLedger({ account }: { account: any }) {
   const { t } = useLanguage();
+  // The whole ledger comes from the same database function as the Books statements.
   const lines = useQuery({
     queryKey: ["account-ledger", account.id],
-    queryFn: async () => {
-      const rows = loadedRows(
-        await supabase
-          .from("ledger_lines")
-          .select(
-            "id, debit, credit, note, ledger_vouchers!inner(voucher_number, voucher_date, voucher_type, narration, reference, status)",
-          )
-          .eq("account_id", account.id)
-          .eq("ledger_vouchers.status", "posted"),
-        "accounts",
-      );
-      return rows.sort(
-        (a: any, b: any) =>
-          String(a.ledger_vouchers.voucher_date).localeCompare(
-            String(b.ledger_vouchers.voucher_date),
-          ) || Number(a.ledger_vouchers.voucher_number) - Number(b.ledger_vouchers.voucher_number),
-      );
-    },
+    queryFn: async () => (await fetchStatement("account", account.id, "1900-01-01", "2999-12-31")).lines,
   });
   const opening = Number(account.opening_balance ?? 0);
   const rows = withRunningBalance(opening, lines.data ?? []);
@@ -534,22 +521,22 @@ function AccountLedger({ account }: { account: any }) {
                   {inr(opening)}
                 </TableCell>
               </TableRow>
-              {rows.map((row: any) => (
+              {rows.map((row) => (
                 <TableRow key={row.id}>
-                  <TableCell>{fmtDate(row.ledger_vouchers.voucher_date)}</TableCell>
+                  <TableCell>{fmtDate(row.date)}</TableCell>
                   <TableCell>
                     {t(
-                      VOUCHER_LABEL[row.ledger_vouchers.voucher_type] ??
-                        row.ledger_vouchers.voucher_type,
+                      VOUCHER_LABEL[row.type] ??
+                        row.type,
                     )}{" "}
-                    #{row.ledger_vouchers.voucher_number}
+                    #{row.number}
                   </TableCell>
                   <TableCell>
-                    {row.note || row.ledger_vouchers.narration || "—"}
-                    {row.ledger_vouchers.reference && (
+                    {row.particulars || row.narration || "—"}
+                    {row.reference && (
                       <span className="text-muted-foreground">
                         {" "}
-                        · {row.ledger_vouchers.reference}
+                        · {row.reference}
                       </span>
                     )}
                   </TableCell>

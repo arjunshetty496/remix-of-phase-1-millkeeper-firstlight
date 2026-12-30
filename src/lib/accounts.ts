@@ -142,3 +142,21 @@ export const ENTRY_STATUS_LABEL: Record<string, string> = {
   rejected: "Rejected",
   cancelled: "Cancelled",
 };
+
+const PROOF_TYPES: Record<string, string> = {
+  "image/jpeg": "jpg",
+  "image/png": "png",
+  "image/webp": "webp",
+  "image/heic": "heic",
+  "image/heif": "heif",
+  "image/gif": "gif",
+  "application/pdf": "pdf",
+};
+
+/** The file ending a proof is stored under: from the kind of file, else from its name, else jpg. */
+export function proofExtension(file: { name: string; type: string }): string {
+  const byType = PROOF_TYPES[file.type.toLowerCase()];
+  if (byType) return byType;
+  const ending = /\.([a-z0-9]{1,5})$/i.exec(file.name)?.[1];
+  return ending ? ending.toLowerCase() : "jpg";
+}

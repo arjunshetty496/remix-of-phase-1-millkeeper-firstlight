@@ -57,6 +57,7 @@ import {
   partyBillingValues,
 } from "@/components/party-billing-fields";
 import { balanceSide } from "@/lib/accounts";
+import { refreshBooks } from "@/lib/books-refresh";
 
 const PARTY_CATS = [
   "supplier",
@@ -240,6 +241,7 @@ export function PartyDetailsPanel() {
       toast.success(t("Party added"));
       qc.invalidateQueries({ queryKey: ["parties"] });
       qc.invalidateQueries({ queryKey: ["party-balances"] });
+      refreshBooks(qc);
       setNewPartyBilling(EMPTY_PARTY_BILLING);
       setNewParty({
         name: "",
@@ -282,6 +284,7 @@ export function PartyDetailsPanel() {
       toast.success(t("Party defaults updated"));
       qc.invalidateQueries({ queryKey: ["parties"] });
       qc.invalidateQueries({ queryKey: ["party-balances"] });
+      refreshBooks(qc);
       setShowEditPartyDialog(false);
     },
     onError: (e: any) => toast.error(e.message),

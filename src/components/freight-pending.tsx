@@ -83,16 +83,21 @@ export function FreightTab() {
   const balances = useQuery({
     queryKey: ["freight-transporter-balances"],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("party_balances")
-        .select("party_id, name, balance")
-        .eq("party_category", "truck_owner")
-        .neq("balance", 0)
-        .order("balance")
-        .order("party_id")
-        .limit(PAGE);
-      if (error) throw error;
-      return data ?? [];
+      type Owed = { party_id: string | null; name: string | null; balance: number | null };
+      const all: Owed[] = [];
+      for (;;) {
+        const { data, error } = await supabase
+          .from("party_balances")
+          .select("party_id, name, balance")
+          .eq("party_category", "truck_owner")
+          .neq("balance", 0)
+          .order("balance")
+          .order("party_id")
+          .range(all.length, all.length + 999);
+        if (error) throw error;
+        all.push(...(data ?? []));
+        if (!data || data.length === 0) return all;
+      }
     },
   });
   const entered = useQuery({

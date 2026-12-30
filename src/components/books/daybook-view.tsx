@@ -38,14 +38,12 @@ export function DaybookView({ day, onDay }: { day: string; onDay: (day: string) 
           aria-label="Day"
           className="h-10 w-44"
           value={day}
-          max={today}
           onChange={(event) => event.target.value && onDay(event.target.value)}
         />
         <Button
           variant="outline"
           size="icon"
           aria-label="Next day"
-          disabled={day >= today}
           onClick={() => onDay(shiftDay(day, 1))}
         >
           <ChevronRight className="h-4 w-4" />

@@ -170,6 +170,11 @@ export function LedgerStatement({
           Choose a {LEDGER_KIND_LABEL[kind].toLowerCase()} to see its statement.
         </Card>
       )}
+      {id !== "" && from > to && (
+        <Card className="p-4 text-sm text-destructive" role="alert">
+          The From date is after the To date. Change one of them to see the statement.
+        </Card>
+      )}
       {statement.isError && (
         <Card className="p-4 text-sm text-destructive">
           The statement could not be loaded: {statement.error.message}

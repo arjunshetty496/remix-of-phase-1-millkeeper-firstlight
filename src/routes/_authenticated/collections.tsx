@@ -41,6 +41,7 @@ import {
   balanceAfterEntry,
   balanceSide,
   canConfirmEntries,
+  proofExtension,
   entryNeedsApproval,
   modeForAccount,
   type AccountKind,
@@ -137,6 +138,29 @@ function CollectionsAndPayments() {
         "collections",
       ).map(toEntry),
   });
+  // Everything still waiting, however many: the latest-200 list above must not hide any.
+  const waiting = useQuery({
+    queryKey: [...ENTRIES_KEY, "pending"],
+    refetchInterval: 30000,
+    queryFn: async () => {
+      const out: Entry[] = [];
+      for (;;) {
+        const rows = loadedRows(
+          await supabase
+            .from("ledger_vouchers")
+            .select(ENTRY_COLUMNS)
+            .in("voucher_type", ["receipt", "payment"])
+            .eq("status", "pending")
+            .order("created_at", { ascending: false })
+            .order("id")
+            .range(out.length, out.length + 199),
+          "collections",
+        );
+        out.push(...rows.map(toEntry));
+        if (rows.length === 0) return out;
+      }
+    },
+  });
   const people = useQuery({
     queryKey: ["profiles"],
     queryFn: async () =>
@@ -148,7 +172,7 @@ function CollectionsAndPayments() {
   };
 
   const all = entries.data ?? [];
-  const pending = all.filter((entry) => entry.status === "pending");
+  const pending = waiting.data ?? [];
   const shownPending = canConfirm ? pending : pending.filter((e) => e.createdBy === user?.id);
 
   return (
@@ -171,7 +195,7 @@ function CollectionsAndPayments() {
           <TabsTrigger value="all">{t("All entries")}</TabsTrigger>
         </TabsList>
 
-        {entries.isError && (
+        {(entries.isError || waiting.isError) && (
           <Card className="mb-4 p-4 text-sm text-destructive" role="alert">
             {t("Entries could not be loaded. Try again.")}
           </Card>
@@ -184,7 +208,7 @@ function CollectionsAndPayments() {
         <TabsContent value="pending">
           {shownPending.length === 0 ? (
             <Card className="p-8 text-center text-sm text-muted-foreground">
-              {t("Nothing is waiting for approval.")}
+              {waiting.isLoading ? t("Loading…") : t("Nothing is waiting for approval.")}
             </Card>
           ) : (
             <div className="grid gap-3">
@@ -323,7 +347,7 @@ function NewEntryForm({ userId, roles }: { userId: string | null; roles: string[
       }
       let proofPath: string | null = null;
       if (proof) {
-        const ext = (proof.name.split(".").pop() || "jpg").toLowerCase();
+        const ext = proofExtension(proof);
         proofPath = `money-entries/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
         const { error: uploadError } = await supabase.storage
           .from("payment-proofs")
@@ -577,7 +601,7 @@ function EntryCard({
   const { t } = useLanguage();
   const invalidate = useInvalidateMoney();
   const inFlight = useRef(createInFlight()).current;
-  const [dialog, setDialog] = useState<"approve" | "reject" | null>(null);
+  const [dialog, setDialog] = useState<"approve" | "reject" | "cancel" | null>(null);
   const [amount, setAmount] = useState("");
   const [note, setNote] = useState("");
 
@@ -589,6 +613,9 @@ function EntryCard({
       }
       if (action === "reject" && !note.trim()) {
         throw new Error(t("Write why the entry is rejected."));
+      }
+      if (action === "cancel" && entry.status === "posted" && !note.trim()) {
+        throw new Error(t("Write why the entry is cancelled."));
       }
       const { error } = await supabase.rpc("decide_money_entry", {
         p_voucher_id: entry.id,
@@ -701,11 +728,30 @@ function EntryCard({
         </div>
       )}
 
+      {entry.status === "posted" && canConfirm && (
+        <div className="mt-3 flex flex-wrap gap-2 border-t pt-3">
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={() => {
+              setNote("");
+              setDialog("cancel");
+            }}
+          >
+            {t("Cancel entry")}
+          </Button>
+        </div>
+      )}
+
       <Dialog open={dialog !== null} onOpenChange={(open) => !open && setDialog(null)}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>
-              {dialog === "approve" ? t("Confirm this entry") : t("Reject this entry")}
+              {dialog === "approve"
+                ? t("Confirm this entry")
+                : dialog === "cancel"
+                  ? t("Cancel this entry")
+                  : t("Reject this entry")}
             </DialogTitle>
           </DialogHeader>
           <div className="space-y-4">
@@ -722,6 +768,11 @@ function EntryCard({
                     account: entry.account,
                   })}
             </p>
+            {dialog === "cancel" && (
+              <p className="text-sm">
+                {t("The entry will be taken out of every balance. This cannot be undone.")}
+              </p>
+            )}
             {dialog === "approve" && (
               <div className="space-y-2">
                 <Label htmlFor={`confirm-amount-${entry.id}`}>{t("Amount (₹)")}</Label>
@@ -741,7 +792,7 @@ function EntryCard({
             )}
             <div className="space-y-2">
               <Label htmlFor={`decision-note-${entry.id}`}>
-                {dialog === "reject" ? t("Reason") : t("Note (optional)")}
+                {dialog === "approve" ? t("Note (optional)") : t("Reason")}
               </Label>
               <Textarea
                 id={`decision-note-${entry.id}`}
@@ -756,7 +807,7 @@ function EntryCard({
               {t("Back")}
             </Button>
             <Button
-              variant={dialog === "reject" ? "destructive" : "default"}
+              variant={dialog === "approve" ? "default" : "destructive"}
               disabled={decide.isPending}
               onClick={() => dialog && run(dialog)}
             >
@@ -764,7 +815,9 @@ function EntryCard({
                 ? t("Saving...")
                 : dialog === "approve"
                   ? t("Confirm and update balances")
-                  : t("Reject entry")}
+                  : dialog === "cancel"
+                    ? t("Cancel entry")
+                    : t("Reject entry")}
             </Button>
           </DialogFooter>
         </DialogContent>
