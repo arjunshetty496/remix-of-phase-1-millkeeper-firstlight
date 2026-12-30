@@ -1,5 +1,7 @@
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import {
   Select,
@@ -11,6 +13,7 @@ import {
 import { useLanguage } from "@/lib/language";
 import { amountOrZero, normalizeGstin, normalizePan, stateFromGstin } from "@/lib/accounts";
 import { INDIAN_STATES, stateByCode } from "@/lib/indian-states";
+import { isPartyOn, normalizeIfsc, partyTypesToSave } from "@/lib/party-types";
 
 export const EMPTY_PARTY_BILLING = {
   gstin: "",
@@ -24,11 +27,21 @@ export const EMPTY_PARTY_BILLING = {
   whatsapp: "",
   opening_balance: "",
   opening_balance_side: "dr",
+  contact_person: "",
+  alt_phone: "",
+  bank_account_holder: "",
+  bank_name: "",
+  bank_account_number: "",
+  bank_ifsc: "",
+  notes: "",
+  is_active: true,
+  /** Types besides the main one. */
+  other_types: [] as string[],
 };
 export type PartyBilling = typeof EMPTY_PARTY_BILLING;
 
 export const PARTY_BILLING_COLUMNS =
-  "gstin, pan, state_name, state_code, pin_code, billing_address, shipping_address, fssai_number, email, whatsapp, opening_balance, opening_balance_side";
+  "gstin, pan, state_name, state_code, pin_code, billing_address, shipping_address, fssai_number, email, whatsapp, opening_balance, opening_balance_side, contact_person, alt_phone, bank_account_holder, bank_name, bank_account_number, bank_ifsc, notes, is_active, categories";
 
 /** The billing part of a party as it sits in the form. */
 export function partyBillingFromRow(row: any): PartyBilling {
@@ -44,11 +57,20 @@ export function partyBillingFromRow(row: any): PartyBilling {
     whatsapp: row?.whatsapp ?? "",
     opening_balance: Number(row?.opening_balance ?? 0) ? String(row.opening_balance) : "",
     opening_balance_side: row?.opening_balance_side === "cr" ? "cr" : "dr",
+    contact_person: row?.contact_person ?? "",
+    alt_phone: row?.alt_phone ?? "",
+    bank_account_holder: row?.bank_account_holder ?? "",
+    bank_name: row?.bank_name ?? "",
+    bank_account_number: row?.bank_account_number ?? "",
+    bank_ifsc: row?.bank_ifsc ?? "",
+    notes: row?.notes ?? "",
+    is_active: isPartyOn(row ?? {}),
+    other_types: (row?.categories ?? []).filter((type: string) => type !== row?.party_category),
   };
 }
 
-/** The same as the columns to save; throws when the GSTIN, PAN or amount is not valid. */
-export function partyBillingValues(form: PartyBilling) {
+/** The same as the columns to save; throws when the GSTIN, PAN, IFSC or amount is not valid. */
+export function partyBillingValues(form: PartyBilling, mainType: string) {
   const state = stateByCode(form.state_code);
   const text = (value: string) => value.trim() || null;
   return {
@@ -64,6 +86,15 @@ export function partyBillingValues(form: PartyBilling) {
     whatsapp: text(form.whatsapp),
     opening_balance: amountOrZero(form.opening_balance),
     opening_balance_side: form.opening_balance_side === "cr" ? "cr" : "dr",
+    contact_person: text(form.contact_person),
+    alt_phone: text(form.alt_phone),
+    bank_account_holder: text(form.bank_account_holder),
+    bank_name: text(form.bank_name),
+    bank_account_number: text(form.bank_account_number.replace(/\s/g, "")),
+    bank_ifsc: normalizeIfsc(form.bank_ifsc),
+    notes: text(form.notes),
+    is_active: form.is_active,
+    categories: partyTypesToSave(mainType, form.other_types),
   };
 }
 
@@ -73,15 +104,72 @@ export function PartyBillingFields({
   idPrefix,
   value,
   onChange,
+  mainType,
+  types,
 }: {
   idPrefix: string;
+  /** The type chosen above; the others are ticked here. */
+  mainType: string;
+  types: ReadonlyArray<{ key: string; label: string }>;
   value: PartyBilling;
   onChange: (value: PartyBilling) => void;
 }) {
   const { t } = useLanguage();
   const set = (changes: Partial<PartyBilling>) => onChange({ ...value, ...changes });
+  const textField = (
+    key:
+      | "contact_person"
+      | "alt_phone"
+      | "bank_account_holder"
+      | "bank_name"
+      | "bank_account_number"
+      | "bank_ifsc",
+    label: string,
+    options: { mode?: "tel" | "numeric"; placeholder?: string } = {},
+  ) => (
+    <div className="space-y-2">
+      <Label htmlFor={`${idPrefix}-${key}`}>{t(label)}</Label>
+      <Input
+        id={`${idPrefix}-${key}`}
+        inputMode={options.mode}
+        placeholder={options.placeholder}
+        value={value[key]}
+        onChange={(event) => set({ [key]: event.target.value })}
+      />
+    </div>
+  );
   return (
     <div className="space-y-4 border-t pt-4">
+      <fieldset className="space-y-2">
+        <legend className="text-sm font-medium">{t("Also deals with us as")}</legend>
+        <div className="flex flex-wrap gap-x-4 gap-y-2">
+          {types
+            .filter((type) => type.key !== mainType)
+            .map((type) => (
+              <label key={type.key} className="flex items-center gap-2 text-sm">
+                <Checkbox
+                  checked={value.other_types.includes(type.key)}
+                  onCheckedChange={(checked) =>
+                    set({
+                      other_types:
+                        checked === true
+                          ? [...value.other_types, type.key]
+                          : value.other_types.filter((key) => key !== type.key),
+                    })
+                  }
+                />
+                {t(type.label)}
+              </label>
+            ))}
+        </div>
+        <p className="text-xs text-muted-foreground">
+          {t("The party keeps one ledger and one balance.")}
+        </p>
+      </fieldset>
+      <div className="grid gap-4 sm:grid-cols-2">
+        {textField("contact_person", "Contact person")}
+        {textField("alt_phone", "Second phone", { mode: "tel" })}
+      </div>
       <div className="text-sm font-semibold">{t("Billing and ledger details")}</div>
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-2">
@@ -205,6 +293,37 @@ export function PartyBillingFields({
               </SelectContent>
             </Select>
           </div>
+        </div>
+      </div>
+      <div className="text-sm font-semibold">{t("Bank details, for paying this party")}</div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        {textField("bank_account_holder", "A/c holder's name")}
+        {textField("bank_name", "Bank name")}
+        {textField("bank_account_number", "A/c number", { mode: "numeric" })}
+        {textField("bank_ifsc", "IFSC", { placeholder: "SBIN0001234" })}
+      </div>
+      <div className="space-y-2">
+        <Label htmlFor={`${idPrefix}-notes`}>{t("Notes")}</Label>
+        <Textarea
+          id={`${idPrefix}-notes`}
+          rows={2}
+          value={value.notes}
+          onChange={(event) => set({ notes: event.target.value })}
+        />
+      </div>
+      <div className="flex items-start gap-3">
+        <Switch
+          id={`${idPrefix}-active`}
+          checked={value.is_active}
+          onCheckedChange={(is_active) => set({ is_active })}
+        />
+        <div>
+          <Label htmlFor={`${idPrefix}-active`}>{t("In use")}</Label>
+          <p className="text-xs text-muted-foreground">
+            {t(
+              "Switch off a party you no longer deal with. It leaves the lists you pick from; its ledger and balance stay.",
+            )}
+          </p>
         </div>
       </div>
     </div>

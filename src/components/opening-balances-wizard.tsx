@@ -1,520 +1,463 @@
-import { useState } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/lib/db";
+import { useRef, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Plus, Trash2 } from "lucide-react";
+import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import {
   Dialog,
   DialogContent,
-  DialogHeader,
-  DialogTitle,
   DialogDescription,
   DialogFooter,
+  DialogHeader,
+  DialogTitle,
 } from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Card } from "@/components/ui/card";
-import { toast } from "sonner";
-import { Plus, Trash2, ChevronDown, ChevronUp } from "lucide-react";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  ACCOUNT_KINDS,
+  ACCOUNT_KIND_LABEL,
+  stateFromGstin,
+  type AccountKind,
+} from "@/lib/accounts";
+import { todayInIndia } from "@/lib/books";
+import { createInFlight } from "@/lib/in-flight";
+import { INDIAN_STATES } from "@/lib/indian-states";
 import { useLanguage } from "@/lib/language";
+import {
+  SETUP_PARTY_TYPES,
+  SETUP_PRODUCTS,
+  millSetupPayload,
+  type SetupAccount,
+  type SetupBusiness,
+  type SetupParty,
+} from "@/lib/mill-setup";
 
-type Party = { name: string; amount: string };
-type PaddyBatch = {
-  batch_number: string;
-  quantity: string;
-  owner_name: string;
-  owner_type: "private" | "government";
-  variety: string;
+const NO_STATE = "none";
+
+export type SavedBusiness = {
+  business_name?: string | null;
+  business_address?: string | null;
+  business_place?: string | null;
+  business_pincode?: string | null;
+  business_gstin?: string | null;
+  business_state_code?: string | null;
+  business_phone?: string | null;
 };
-type RiceBatch = { batch_number: string; quantity: string; grade: string; variety: string };
 
-const PRODUCTS = [
-  { key: "paddy", label: "Paddy" },
-  { key: "rice", label: "Rice" },
-  { key: "bran", label: "Bran" },
-  { key: "broken_rice", label: "Broken Rice" },
-  { key: "husk", label: "Husk" },
-] as const;
+const businessFrom = (saved: SavedBusiness | null | undefined): SetupBusiness => ({
+  name: saved?.business_name ?? "",
+  address: saved?.business_address ?? "",
+  place: saved?.business_place ?? "",
+  pincode: saved?.business_pincode ?? "",
+  gstin: saved?.business_gstin ?? "",
+  stateCode: saved?.business_state_code ?? "",
+  phone: saved?.business_phone ?? "",
+});
 
+/** The first-time set-up: everything typed here goes into the new books in one save. */
 export function OpeningBalancesWizard({
   open,
   onOpenChange,
+  saved,
 }: {
   open: boolean;
-  onOpenChange: (v: boolean) => void;
+  onOpenChange: (open: boolean) => void;
+  /** Business details already in Settings, shown as the starting values. */
+  saved?: SavedBusiness | null;
 }) {
   const { t } = useLanguage();
-  const qc = useQueryClient() as any;
-  const [cash, setCash] = useState("");
-  const [bank, setBank] = useState("");
-  const [stocks, setStocks] = useState<Record<string, string>>({});
-  const [receivables, setReceivables] = useState<Party[]>([]);
-  const [payables, setPayables] = useState<Party[]>([]);
-  const [paddyBatches, setPaddyBatches] = useState<PaddyBatch[]>([]);
-  const [riceBatches, setRiceBatches] = useState<RiceBatch[]>([]);
-  const [showPaddyBatches, setShowPaddyBatches] = useState(false);
-  const [showRiceBatches, setShowRiceBatches] = useState(false);
+  const queryClient = useQueryClient();
+  const inFlight = useRef(createInFlight()).current;
+  const nextId = useRef(1);
+  const newId = () => nextId.current++;
+
+  const [date, setDate] = useState(todayInIndia());
+  const [businessEdits, setBusinessEdits] = useState<Partial<SetupBusiness>>({});
+  const [accountRows, setAccountRows] = useState<SetupAccount[] | null>(null);
+  const [parties, setParties] = useState<SetupParty[]>([]);
+  const [stock, setStock] = useState<Record<string, string>>({});
+
+  const existing = useQuery({
+    queryKey: ["accounts", "setup"],
+    enabled: open,
+    queryFn: async () => {
+      const { data, error } = await supabase.from("accounts").select("name").order("name");
+      if (error) throw new Error(error.message);
+      return data.map((row) => row.name);
+    },
+  });
+  const people = useQuery({
+    queryKey: ["profiles", "setup"],
+    enabled: open,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("profiles")
+        .select("id, full_name, email")
+        .order("created_at");
+      if (error) throw new Error(error.message);
+      return data;
+    },
+  });
+
+  const business = { ...businessFrom(saved), ...businessEdits };
+  const setBusiness = (changes: Partial<SetupBusiness>) =>
+    setBusinessEdits((current) => ({ ...current, ...changes }));
+  // A mill with no account yet starts with one for cash.
+  const accounts =
+    accountRows ??
+    (existing.isSuccess && existing.data.length === 0
+      ? [{ id: 0, name: "Cash in hand", kind: "cash" as AccountKind, holderId: "", amount: "" }]
+      : []);
+  const changeAccount = (id: number, changes: Partial<SetupAccount>) =>
+    setAccountRows(accounts.map((row) => (row.id === id ? { ...row, ...changes } : row)));
+  const changeParty = (id: number, changes: Partial<SetupParty>) =>
+    setParties((rows) => rows.map((row) => (row.id === id ? { ...row, ...changes } : row)));
 
   const save = useMutation({
     mutationFn: async () => {
-      // 1) Mill settings — opening cash/bank
-      const { error: msErr } = await supabase.from("mill_settings" as any).upsert(
-        {
-          id: 1,
-          opening_cash: Number(cash) || 0,
-          opening_bank: Number(bank) || 0,
-          opening_balances_set: true,
-          set_at: new Date().toISOString(),
-        },
-        { onConflict: "id" },
-      );
-      if (msErr) throw msErr;
-
-      // 2) Inventory — set absolute opening quantities (upsert)
-      for (const p of PRODUCTS) {
-        const q = Number(stocks[p.key]) || 0;
-        const { error } = await supabase
-          .from("inventory")
-          .upsert(
-            { product: p.key as any, quantity_qtl: q, updated_at: new Date().toISOString() },
-            { onConflict: "product" },
-          );
-        if (error) throw error;
-      }
-
-      // 3) Receivables — create customers with opening outstanding
-      for (const r of receivables) {
-        const amt = Number(r.amount) || 0;
-        if (!r.name.trim() || amt <= 0) continue;
-        const { error } = await supabase
-          .from("customers")
-          .insert({ name: r.name.trim(), outstanding: amt });
-        if (error) throw error;
-      }
-
-      // 4) Payables — create suppliers with opening outstanding
-      for (const p of payables) {
-        const amt = Number(p.amount) || 0;
-        if (!p.name.trim() || amt <= 0) continue;
-        const { error } = await supabase
-          .from("suppliers")
-          .insert({ name: p.name.trim(), outstanding: amt });
-        if (error) throw error;
-      }
-
-      // 5) Paddy Batches — insert opening batches
-      for (const pb of paddyBatches) {
-        if (!pb.batch_number.trim() || !pb.quantity || Number(pb.quantity) <= 0) continue;
-        const { error } = await supabase.from("paddy_batches").insert({
-          batch_number: pb.batch_number.trim(),
-          net_quantity_qtl: Number(pb.quantity),
-          remaining_qtl: Number(pb.quantity),
-          owner_name: pb.owner_name.trim() || "Unknown",
-          owner_type: pb.owner_type,
-          variety: pb.variety.trim() || null,
-          status: "available",
-          moisture_pct: null,
-          location: null,
-          storage_choice: "stored",
-        });
-        if (error) throw error;
-      }
-
-      // 6) Rice Batches — insert opening batches
-      for (const rb of riceBatches) {
-        if (!rb.batch_number.trim() || !rb.quantity || Number(rb.quantity) <= 0) continue;
-        const { error } = await supabase.from("rice_batches").insert({
-          batch_number: rb.batch_number.trim(),
-          quantity_qtl: Number(rb.quantity),
-          remaining_qtl: Number(rb.quantity),
-          grade: rb.grade.trim() || null,
-          variety: rb.variety.trim() || null,
-          status: "available",
-        });
-        if (error) throw error;
-      }
+      const payload = millSetupPayload({ date, business, accounts, parties, stock });
+      const { error } = await supabase.rpc("save_mill_setup", { p_setup: payload });
+      if (error) throw new Error(error.message);
     },
     onSuccess: () => {
-      toast.success(t("Opening balances saved"));
-      qc.invalidateQueries();
+      toast.success(t("Your mill is set up. The opening figures are in the books."));
+      void queryClient.invalidateQueries();
       onOpenChange(false);
     },
-    onError: (e: any) => toast.error(e.message || t("Could not save opening balances")),
+    onError: (error: Error) => toast.error(t(error.message)),
   });
+
+  const businessField = (key: keyof SetupBusiness, label: string, placeholder?: string) => (
+    <div className="space-y-1">
+      <Label htmlFor={`setup-${key}`}>{t(label)}</Label>
+      <Input
+        id={`setup-${key}`}
+        value={business[key]}
+        placeholder={placeholder}
+        onChange={(event) => setBusiness({ [key]: event.target.value })}
+      />
+    </div>
+  );
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+      <DialogContent
+        className="max-h-[90vh] max-w-2xl overflow-y-auto"
+        onInteractOutside={(event) => event.preventDefault()}
+      >
         <DialogHeader>
           <DialogTitle>{t("Welcome — Set Up Your Mill")}</DialogTitle>
           <DialogDescription>
             {t(
-              "Enter the current state of your plant. Calculations will start from these opening figures. You can skip any field that is zero.",
+              "Enter how things stand on your starting date. This is saved once; afterwards change it in Accounts & Ledgers, Parties and Settings. Leave out anything that is zero.",
             )}
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-5 py-2">
-          <Card className="p-4 space-y-3">
-            <h3 className="text-sm font-semibold">{t("Cash & Bank")}</h3>
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <Label>{t("Cash in hand (₹)")}</Label>
-                <Input
-                  type="number"
-                  min="0"
-                  step="0.01"
-                  value={cash}
-                  onChange={(e) => setCash(e.target.value)}
-                  placeholder="0"
+          <Card className="space-y-3 p-4">
+            <div className="space-y-1">
+              <Label htmlFor="setup-date">{t("These figures are for")}</Label>
+              <Input
+                id="setup-date"
+                type="date"
+                className="sm:w-56"
+                value={date}
+                onChange={(event) => setDate(event.target.value)}
+              />
+            </div>
+          </Card>
+
+          <Card className="space-y-3 p-4">
+            <div>
+              <h3 className="text-sm font-semibold">{t("Business details")}</h3>
+              <p className="text-xs text-muted-foreground">
+                {t("Printed on your bills. Bank details for the bill are in Settings.")}
+              </p>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              {businessField("name", "Business name")}
+              {businessField("phone", "Contact numbers")}
+              <div className="space-y-1 sm:col-span-2">
+                <Label htmlFor="setup-address">{t("Address")}</Label>
+                <Textarea
+                  id="setup-address"
+                  rows={2}
+                  value={business.address}
+                  onChange={(event) => setBusiness({ address: event.target.value })}
                 />
               </div>
-              <div>
-                <Label>{t("Bank balance (₹)")}</Label>
+              {businessField("place", "Town or city")}
+              {businessField("pincode", "PIN code", "522001")}
+              <div className="space-y-1">
+                <Label htmlFor="setup-gstin">{t("GSTIN/UIN")}</Label>
                 <Input
-                  type="number"
-                  min="0"
-                  step="0.01"
-                  value={bank}
-                  onChange={(e) => setBank(e.target.value)}
-                  placeholder="0"
+                  id="setup-gstin"
+                  value={business.gstin}
+                  placeholder="37ABCDE1234F1Z5"
+                  onChange={(event) => {
+                    const gstin = event.target.value.toUpperCase();
+                    setBusiness({
+                      gstin,
+                      stateCode: stateFromGstin(gstin)?.code ?? business.stateCode,
+                    });
+                  }}
                 />
+              </div>
+              <div className="space-y-1">
+                <Label>{t("State name and code")}</Label>
+                <Select
+                  value={business.stateCode || NO_STATE}
+                  onValueChange={(code) =>
+                    setBusiness({ stateCode: code === NO_STATE ? "" : code })
+                  }
+                >
+                  <SelectTrigger aria-label={t("State name and code")}>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value={NO_STATE}>{t("Choose a state")}</SelectItem>
+                    {INDIAN_STATES.map((state) => (
+                      <SelectItem key={state.code} value={state.code}>
+                        {state.name} ({state.code})
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
             </div>
           </Card>
 
-          <Card className="p-4 space-y-3">
-            <h3 className="text-sm font-semibold">{t("Stock on hand (in tons)")}</h3>
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-              {PRODUCTS.map((p) => (
-                <div key={p.key}>
-                  <Label>{t(p.label)}</Label>
+          <Card className="space-y-3 p-4">
+            <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
+              <div className="min-w-0">
+                <h3 className="text-sm font-semibold">
+                  {t("Cash, bank, UPI and collection boys")}
+                </h3>
+                <p className="text-xs text-muted-foreground">
+                  {t("Each one becomes an account with its own ledger.")}
+                </p>
+              </div>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() =>
+                  setAccountRows([
+                    ...accounts,
+                    { id: newId(), name: "", kind: "bank", holderId: "", amount: "" },
+                  ])
+                }
+              >
+                <Plus className="h-3 w-3" /> {t("Add account")}
+              </Button>
+            </div>
+            {existing.isError && (
+              <p className="text-sm text-destructive" role="alert">
+                {t("Your accounts could not be loaded. Close this and try again.")}
+              </p>
+            )}
+            {existing.isSuccess && existing.data.length > 0 && (
+              <p className="text-xs text-muted-foreground">
+                {t("Already added: {names}", { names: existing.data.join(", ") })}
+              </p>
+            )}
+            {accounts.map((row) => (
+              <div key={row.id} className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
+                <div className="grid min-w-0 gap-2 sm:grid-cols-[minmax(0,1fr)_10rem_9rem]">
+                  <Input
+                    aria-label={t("Account name")}
+                    placeholder={t("Account name")}
+                    value={row.name}
+                    onChange={(event) => changeAccount(row.id, { name: event.target.value })}
+                  />
+                  <Select
+                    value={row.kind}
+                    onValueChange={(kind: AccountKind) => changeAccount(row.id, { kind })}
+                  >
+                    <SelectTrigger aria-label={t("Type of account")}>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {ACCOUNT_KINDS.map((kind) => (
+                        <SelectItem key={kind} value={kind}>
+                          {t(ACCOUNT_KIND_LABEL[kind])}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                   <Input
                     type="number"
+                    inputMode="decimal"
+                    min="0"
+                    step="0.01"
+                    aria-label={t("Money in it (₹)")}
+                    placeholder={t("Money in it (₹)")}
+                    value={row.amount}
+                    onChange={(event) => changeAccount(row.id, { amount: event.target.value })}
+                  />
+                  {row.kind === "collector" && (
+                    <div className="sm:col-span-3">
+                      <Select
+                        value={row.holderId}
+                        onValueChange={(holderId) => changeAccount(row.id, { holderId })}
+                      >
+                        <SelectTrigger aria-label={t("Who holds this cash")}>
+                          <SelectValue placeholder={t("Who holds this cash")} />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {(people.data ?? []).map((person) => (
+                            <SelectItem key={person.id} value={person.id}>
+                              {person.full_name || person.email}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  )}
+                </div>
+                <Button
+                  type="button"
+                  size="icon"
+                  variant="ghost"
+                  aria-label={t("Remove account")}
+                  onClick={() => setAccountRows(accounts.filter((item) => item.id !== row.id))}
+                >
+                  <Trash2 className="h-4 w-4" />
+                </Button>
+              </div>
+            ))}
+          </Card>
+
+          <Card className="space-y-3 p-4">
+            <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
+              <div className="min-w-0">
+                <h3 className="text-sm font-semibold">{t("Who owes you, and whom you owe")}</h3>
+                <p className="text-xs text-muted-foreground">
+                  {t("Each one becomes a party with this opening balance.")}
+                </p>
+              </div>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() =>
+                  setParties((rows) => [
+                    ...rows,
+                    { id: newId(), name: "", category: "customer", amount: "", side: "dr" },
+                  ])
+                }
+              >
+                <Plus className="h-3 w-3" /> {t("Add party")}
+              </Button>
+            </div>
+            {parties.map((row) => (
+              <div
+                key={row.id}
+                className="grid grid-cols-[minmax(0,1fr)_auto] gap-2 border-t border-border pt-3"
+              >
+                <div className="grid min-w-0 gap-2 sm:grid-cols-2">
+                  <Input
+                    aria-label={t("Party Name")}
+                    placeholder={t("Party Name")}
+                    value={row.name}
+                    onChange={(event) => changeParty(row.id, { name: event.target.value })}
+                  />
+                  <Select
+                    value={row.category}
+                    onValueChange={(category) =>
+                      changeParty(row.id, {
+                        category,
+                        // Customers usually owe the mill; everyone else is usually owed.
+                        side: category === "customer" ? "dr" : "cr",
+                      })
+                    }
+                  >
+                    <SelectTrigger aria-label={t("Party Category")}>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {SETUP_PARTY_TYPES.map((type) => (
+                        <SelectItem key={type.key} value={type.key}>
+                          {t(type.label)}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <Input
+                    type="number"
+                    inputMode="decimal"
+                    min="0"
+                    step="0.01"
+                    aria-label={t("Amount (₹)")}
+                    placeholder={t("Amount (₹)")}
+                    value={row.amount}
+                    onChange={(event) => changeParty(row.id, { amount: event.target.value })}
+                  />
+                  <Select
+                    value={row.side}
+                    onValueChange={(side: "dr" | "cr") => changeParty(row.id, { side })}
+                  >
+                    <SelectTrigger aria-label={t("Opening balance side")}>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="dr">{t("They owe us")}</SelectItem>
+                      <SelectItem value="cr">{t("We owe them")}</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <Button
+                  type="button"
+                  size="icon"
+                  variant="ghost"
+                  aria-label={t("Remove party")}
+                  onClick={() => setParties((rows) => rows.filter((item) => item.id !== row.id))}
+                >
+                  <Trash2 className="h-4 w-4" />
+                </Button>
+              </div>
+            ))}
+          </Card>
+
+          <Card className="space-y-3 p-4">
+            <div>
+              <h3 className="text-sm font-semibold">{t("Stock on hand (in tons)")}</h3>
+              <p className="text-xs text-muted-foreground">
+                {t(
+                  "This sets the totals on the Dashboard and Inventory. It does not put grain into a silo or godown.",
+                )}
+              </p>
+            </div>
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+              {SETUP_PRODUCTS.map((product) => (
+                <div key={product.key} className="space-y-1">
+                  <Label htmlFor={`setup-stock-${product.key}`}>{t(product.label)}</Label>
+                  <Input
+                    id={`setup-stock-${product.key}`}
+                    type="number"
+                    inputMode="decimal"
                     min="0"
                     step="0.001"
-                    value={stocks[p.key] || ""}
-                    onChange={(e) => setStocks((s) => ({ ...s, [p.key]: e.target.value }))}
                     placeholder="0"
+                    value={stock[product.key] ?? ""}
+                    onChange={(event) =>
+                      setStock((current) => ({ ...current, [product.key]: event.target.value }))
+                    }
                   />
                 </div>
               ))}
             </div>
-          </Card>
-
-          <Card className="p-4 space-y-3">
-            <div className="flex items-center justify-between">
-              <h3 className="text-sm font-semibold">{t("Receivables (customers who owe you)")}</h3>
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                onClick={() => setReceivables((r) => [...r, { name: "", amount: "" }])}
-              >
-                <Plus className="h-3 w-3 mr-1" /> {t("Add")}
-              </Button>
-            </div>
-            {receivables.length === 0 && (
-              <p className="text-xs text-muted-foreground">
-                {t("None — click Add to enter pending receivables.")}
-              </p>
-            )}
-            {receivables.map((r, i) => (
-              <div key={i} className="grid grid-cols-[1fr_140px_auto] gap-2">
-                <Input
-                  placeholder={t("Customer name")}
-                  value={r.name}
-                  onChange={(e) =>
-                    setReceivables((arr) =>
-                      arr.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)),
-                    )
-                  }
-                />
-                <Input
-                  type="number"
-                  min="0"
-                  step="0.01"
-                  placeholder={t("Amount (₹)")}
-                  value={r.amount}
-                  onChange={(e) =>
-                    setReceivables((arr) =>
-                      arr.map((x, j) => (j === i ? { ...x, amount: e.target.value } : x)),
-                    )
-                  }
-                />
-                <Button
-                  type="button"
-                  size="icon"
-                  variant="ghost"
-                  onClick={() => setReceivables((arr) => arr.filter((_, j) => j !== i))}
-                >
-                  <Trash2 className="h-4 w-4" />
-                </Button>
-              </div>
-            ))}
-          </Card>
-
-          <Card className="p-4 space-y-3">
-            <div className="flex items-center justify-between">
-              <h3 className="text-sm font-semibold">{t("Payables (suppliers you owe)")}</h3>
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                onClick={() => setPayables((r) => [...r, { name: "", amount: "" }])}
-              >
-                <Plus className="h-3 w-3 mr-1" /> {t("Add")}
-              </Button>
-            </div>
-            {payables.length === 0 && (
-              <p className="text-xs text-muted-foreground">
-                {t("None — click Add to enter pending payables.")}
-              </p>
-            )}
-            {payables.map((r, i) => (
-              <div key={i} className="grid grid-cols-[1fr_140px_auto] gap-2">
-                <Input
-                  placeholder={t("Supplier name")}
-                  value={r.name}
-                  onChange={(e) =>
-                    setPayables((arr) =>
-                      arr.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)),
-                    )
-                  }
-                />
-                <Input
-                  type="number"
-                  min="0"
-                  step="0.01"
-                  placeholder={t("Amount (₹)")}
-                  value={r.amount}
-                  onChange={(e) =>
-                    setPayables((arr) =>
-                      arr.map((x, j) => (j === i ? { ...x, amount: e.target.value } : x)),
-                    )
-                  }
-                />
-                <Button
-                  type="button"
-                  size="icon"
-                  variant="ghost"
-                  onClick={() => setPayables((arr) => arr.filter((_, j) => j !== i))}
-                >
-                  <Trash2 className="h-4 w-4" />
-                </Button>
-              </div>
-            ))}
-          </Card>
-
-          <Card className="p-4 space-y-3">
-            <button
-              type="button"
-              className="w-full flex items-center justify-between"
-              onClick={() => setShowPaddyBatches(!showPaddyBatches)}
-            >
-              <h3 className="text-sm font-semibold">{t("Paddy Batches (Optional)")}</h3>
-              {showPaddyBatches ? (
-                <ChevronUp className="h-4 w-4" />
-              ) : (
-                <ChevronDown className="h-4 w-4" />
-              )}
-            </button>
-            {showPaddyBatches && (
-              <div className="space-y-3 pt-2 border-t">
-                <p className="text-xs text-muted-foreground">
-                  {t("Add any existing paddy batches in your mill.")}
-                </p>
-                {paddyBatches.length === 0 && (
-                  <p className="text-xs text-muted-foreground">
-                    {t("None — click Add to enter paddy batches.")}
-                  </p>
-                )}
-                {paddyBatches.map((pb, i) => (
-                  <div key={i} className="space-y-2 p-2 border rounded-md">
-                    <div className="grid grid-cols-2 gap-2">
-                      <Input
-                        placeholder={t("Batch number")}
-                        value={pb.batch_number}
-                        onChange={(e) =>
-                          setPaddyBatches((arr) =>
-                            arr.map((x, j) =>
-                              j === i ? { ...x, batch_number: e.target.value } : x,
-                            ),
-                          )
-                        }
-                      />
-                      <Input
-                        type="number"
-                        placeholder={t("Quantity (ton)")}
-                        step="0.001"
-                        value={pb.quantity}
-                        onChange={(e) =>
-                          setPaddyBatches((arr) =>
-                            arr.map((x, j) => (j === i ? { ...x, quantity: e.target.value } : x)),
-                          )
-                        }
-                      />
-                      <Input
-                        placeholder={t("Owner name")}
-                        value={pb.owner_name}
-                        onChange={(e) =>
-                          setPaddyBatches((arr) =>
-                            arr.map((x, j) => (j === i ? { ...x, owner_name: e.target.value } : x)),
-                          )
-                        }
-                      />
-                      <select
-                        value={pb.owner_type}
-                        onChange={(e) =>
-                          setPaddyBatches((arr) =>
-                            arr.map((x, j) =>
-                              j === i
-                                ? { ...x, owner_type: e.target.value as "private" | "government" }
-                                : x,
-                            ),
-                          )
-                        }
-                        className="px-2 py-1 text-sm border rounded"
-                      >
-                        <option value="private">{t("Private")}</option>
-                        <option value="government">{t("Government")}</option>
-                      </select>
-                      <Input
-                        placeholder={t("Variety (e.g., HMT)")}
-                        value={pb.variety}
-                        onChange={(e) =>
-                          setPaddyBatches((arr) =>
-                            arr.map((x, j) => (j === i ? { ...x, variety: e.target.value } : x)),
-                          )
-                        }
-                      />
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="ghost"
-                        onClick={() => setPaddyBatches((arr) => arr.filter((_, j) => j !== i))}
-                        className="col-span-2"
-                      >
-                        <Trash2 className="h-3 w-3 mr-1" /> {t("Remove")}
-                      </Button>
-                    </div>
-                  </div>
-                ))}
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  onClick={() =>
-                    setPaddyBatches((r) => [
-                      ...r,
-                      {
-                        batch_number: "",
-                        quantity: "",
-                        owner_name: "",
-                        owner_type: "private",
-                        variety: "",
-                      },
-                    ])
-                  }
-                >
-                  <Plus className="h-3 w-3 mr-1" /> {t("Add Paddy Batch")}
-                </Button>
-              </div>
-            )}
-          </Card>
-
-          <Card className="p-4 space-y-3">
-            <button
-              type="button"
-              className="w-full flex items-center justify-between"
-              onClick={() => setShowRiceBatches(!showRiceBatches)}
-            >
-              <h3 className="text-sm font-semibold">{t("Rice Batches (Optional)")}</h3>
-              {showRiceBatches ? (
-                <ChevronUp className="h-4 w-4" />
-              ) : (
-                <ChevronDown className="h-4 w-4" />
-              )}
-            </button>
-            {showRiceBatches && (
-              <div className="space-y-3 pt-2 border-t">
-                <p className="text-xs text-muted-foreground">
-                  {t("Add any existing rice batches in your mill.")}
-                </p>
-                {riceBatches.length === 0 && (
-                  <p className="text-xs text-muted-foreground">
-                    {t("None — click Add to enter rice batches.")}
-                  </p>
-                )}
-                {riceBatches.map((rb, i) => (
-                  <div key={i} className="space-y-2 p-2 border rounded-md">
-                    <div className="grid grid-cols-2 gap-2">
-                      <Input
-                        placeholder={t("Batch number")}
-                        value={rb.batch_number}
-                        onChange={(e) =>
-                          setRiceBatches((arr) =>
-                            arr.map((x, j) =>
-                              j === i ? { ...x, batch_number: e.target.value } : x,
-                            ),
-                          )
-                        }
-                      />
-                      <Input
-                        type="number"
-                        placeholder={t("Quantity (ton)")}
-                        step="0.001"
-                        value={rb.quantity}
-                        onChange={(e) =>
-                          setRiceBatches((arr) =>
-                            arr.map((x, j) => (j === i ? { ...x, quantity: e.target.value } : x)),
-                          )
-                        }
-                      />
-                      <Input
-                        placeholder={t("Grade (e.g., A, B, C)")}
-                        value={rb.grade}
-                        onChange={(e) =>
-                          setRiceBatches((arr) =>
-                            arr.map((x, j) => (j === i ? { ...x, grade: e.target.value } : x)),
-                          )
-                        }
-                      />
-                      <Input
-                        placeholder={t("Variety (e.g., Basmati)")}
-                        value={rb.variety}
-                        onChange={(e) =>
-                          setRiceBatches((arr) =>
-                            arr.map((x, j) => (j === i ? { ...x, variety: e.target.value } : x)),
-                          )
-                        }
-                      />
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="ghost"
-                        onClick={() => setRiceBatches((arr) => arr.filter((_, j) => j !== i))}
-                        className="col-span-2"
-                      >
-                        <Trash2 className="h-3 w-3 mr-1" /> {t("Remove")}
-                      </Button>
-                    </div>
-                  </div>
-                ))}
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  onClick={() =>
-                    setRiceBatches((r) => [
-                      ...r,
-                      { batch_number: "", quantity: "", grade: "", variety: "" },
-                    ])
-                  }
-                >
-                  <Plus className="h-3 w-3 mr-1" /> {t("Add Rice Batch")}
-                </Button>
-              </div>
-            )}
           </Card>
         </div>
 
@@ -522,7 +465,12 @@ export function OpeningBalancesWizard({
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             {t("Skip for now")}
           </Button>
-          <Button onClick={() => save.mutate()} disabled={save.isPending}>
+          <Button
+            disabled={save.isPending || !existing.isSuccess}
+            onClick={() =>
+              void inFlight.run("mill-setup", () => save.mutateAsync().catch(() => undefined))
+            }
+          >
             {save.isPending ? t("Saving…") : t("Save & start")}
           </Button>
         </DialogFooter>

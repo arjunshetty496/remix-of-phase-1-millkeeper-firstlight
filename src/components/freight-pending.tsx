@@ -26,7 +26,7 @@ import {
   type FreightSource,
 } from "@/lib/freight";
 
-type Transporter = { id: string; name: string };
+type Transporter = { id: string; name: string; is_active?: boolean | null };
 
 type FreightTruck = {
   source: FreightSource;
@@ -69,8 +69,8 @@ export function FreightTab() {
       for (;;) {
         const { data, error } = await supabase
           .from("parties")
-          .select("id, name")
-          .eq("party_category", "truck_owner")
+          .select("id, name, is_active")
+          .contains("categories", ["truck_owner"])
           .order("name")
           .order("id")
           .range(all.length, all.length + 999);
@@ -89,7 +89,7 @@ export function FreightTab() {
         const { data, error } = await supabase
           .from("party_balances")
           .select("party_id, name, balance")
-          .eq("party_category", "truck_owner")
+          .contains("categories", ["truck_owner"])
           .neq("balance", 0)
           .order("balance")
           .order("party_id")
@@ -351,11 +351,13 @@ function FreightRow({
                   <SelectValue placeholder="Select transporter" />
                 </SelectTrigger>
                 <SelectContent>
-                  {transporters.map((party) => (
-                    <SelectItem key={party.id} value={party.id}>
-                      {party.name}
-                    </SelectItem>
-                  ))}
+                  {transporters
+                    .filter((party) => party.is_active !== false || party.id === transporterId)
+                    .map((party) => (
+                      <SelectItem key={party.id} value={party.id}>
+                        {party.name}
+                      </SelectItem>
+                    ))}
                 </SelectContent>
               </Select>
             </div>

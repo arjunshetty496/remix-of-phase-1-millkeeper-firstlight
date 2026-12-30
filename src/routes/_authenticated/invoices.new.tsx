@@ -230,7 +230,7 @@ function NewBillPage() {
         const { data, error } = await supabase
           .from("parties")
           .select(
-            "id, name, phone, gstin, pan, state_code, billing_address, shipping_address, fssai_number",
+            "id, name, phone, gstin, pan, state_code, billing_address, shipping_address, fssai_number, is_active",
           )
           .order("name")
           .order("id")

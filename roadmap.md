@@ -255,5 +255,7 @@ Decisions: start fresh with opening balances; old finance records stay as refere
 
 - [x] Mill set-up reviewed: its money figures go to the old records, and paddy entered as stock and as a batch counts twice.
 - [x] Party creation compared with Trader-Software (the linked repo has only set-up files; read from grain-deal-ledger, which its README names).
-- [ ] Rebuild the mill set-up window (user chose "Rebuild it"): accounts, parties, stock, business details and a start date, all into the new books; no batches. Dashboard money cards read the new books.
-- [ ] Add party details from Trader-Software — waits on the user's answer.
+- [x] Mill set-up window rebuilt (user chose "Rebuild it"): start date, business details, accounts, parties and stock, all saved together into the new books, once; no batches. The Dashboard money cards read the new books (`sql/67_mill_setup.sql`). Rules tried in a database run that was undone; window clicked through with made-up data.
+- [x] Party form, as the user chose: bank details (shown when paying), contact person and second phone, notes, switching a party off, more than one type with one balance (`sql/68_party_details.sql`).
+- [ ] Dashboard "Recent Transactions" and All Transactions still list only the old screens' entries.
+- [ ] Stock typed in the set-up is a total only; it does not fill a silo or godown.

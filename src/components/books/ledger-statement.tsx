@@ -120,6 +120,7 @@ export function LedgerStatement({
               value={id}
               onChange={(value) => onChange({ id: value })}
               label="Party"
+              showSwitchedOff
             />
           ) : (
             <Select value={id} onValueChange={(value) => onChange({ id: value })}>

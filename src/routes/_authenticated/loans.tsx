@@ -6,6 +6,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/lib/db";
 import { OldScreenNotice } from "@/components/old-screen-notice";
 import { PageHeader } from "@/components/page-header";
+import { isPartyOn } from "@/lib/party-types";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -549,6 +550,7 @@ function Loans() {
                                 />
                               </div>
                               {(parties ?? [])
+                                .filter(isPartyOn)
                                 .filter(
                                   (party: any) =>
                                     party.name.toLowerCase().includes(partySearch.toLowerCase()) ||
@@ -673,6 +675,7 @@ function Loans() {
                                 />
                               </div>
                               {(parties ?? [])
+                                .filter(isPartyOn)
                                 .filter(
                                   (party: any) =>
                                     party.name.toLowerCase().includes(partySearch.toLowerCase()) ||
@@ -814,6 +817,7 @@ function Loans() {
                       />
                     </div>
                     {(parties ?? [])
+                      .filter(isPartyOn)
                       .filter(
                         (p: any) =>
                           p.name.toLowerCase().includes(paymentPartySearch.toLowerCase()) ||
@@ -923,6 +927,7 @@ function Loans() {
                       />
                     </div>
                     {(parties ?? [])
+                      .filter(isPartyOn)
                       .filter(
                         (p: any) =>
                           p.name.toLowerCase().includes(paymentPartySearch.toLowerCase()) ||

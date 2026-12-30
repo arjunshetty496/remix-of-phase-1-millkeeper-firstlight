@@ -58,6 +58,7 @@ import {
 } from "@/components/party-billing-fields";
 import { balanceSide } from "@/lib/accounts";
 import { refreshBooks } from "@/lib/books-refresh";
+import { isPartyOn } from "@/lib/party-types";
 
 const PARTY_CATS = [
   "supplier",
@@ -79,6 +80,7 @@ const PARTY_CAT_LABEL: Record<string, string> = {
   farmer: "Farmer",
   broker: "Broker",
 };
+const PARTY_TYPES = PARTY_CATS.map((key) => ({ key, label: PARTY_CAT_LABEL[key] ?? key }));
 const PARTY_CAT_COLOR: Record<string, string> = {
   supplier: "bg-muted/50 text-muted-foreground border-border",
   customer: "bg-muted/50 text-muted-foreground border-border",
@@ -233,7 +235,7 @@ export function PartyDetailsPanel() {
         default_collection_category: newParty.default_collection_category,
         phone: newParty.phone || null,
         truck_number: newParty.truck_number || null,
-        ...partyBillingValues(newPartyBilling),
+        ...partyBillingValues(newPartyBilling, newParty.party_category),
       });
       if (error) throw error;
     },
@@ -275,7 +277,7 @@ export function PartyDetailsPanel() {
           default_collection_category,
           phone: phone || null,
           truck_number: truck_number || null,
-          ...partyBillingValues(editPartyBilling),
+          ...partyBillingValues(editPartyBilling, party_category),
         })
         .eq("id", selectedPartyId);
       if (error) throw error;
@@ -544,8 +546,8 @@ export function PartyDetailsPanel() {
 
   const filteredParties = filterBySearch(parties, {
     query: search,
-    fields: ["name", "party_category", "default_expense_category"],
-  });
+    fields: ["name", "phone", "contact_person", "party_category", "default_expense_category"],
+  }).sort((a: any, b: any) => Number(isPartyOn(b)) - Number(isPartyOn(a)));
 
   // Build combined timeline entries from party and its related records
   const timelineEntries = useMemo(() => {
@@ -768,6 +770,11 @@ export function PartyDetailsPanel() {
                     <div className="flex-1 min-w-0">
                       <div className="font-medium text-sm truncate">{party.name}</div>
                     </div>
+                    {!isPartyOn(party) && (
+                      <Badge variant="outline" className="shrink-0">
+                        {t("Switched off")}
+                      </Badge>
+                    )}
                   </div>
                 </button>
               );
@@ -876,6 +883,8 @@ export function PartyDetailsPanel() {
             </div>
             <PartyBillingFields
               idPrefix="new-party"
+              mainType={newParty.party_category}
+              types={PARTY_TYPES}
               value={newPartyBilling}
               onChange={setNewPartyBilling}
             />
@@ -981,6 +990,8 @@ export function PartyDetailsPanel() {
             </div>
             <PartyBillingFields
               idPrefix="edit-party"
+              mainType={editPartyDefaults.party_category}
+              types={PARTY_TYPES}
               value={editPartyBilling}
               onChange={setEditPartyBilling}
             />
@@ -1086,7 +1097,14 @@ export function PartyDetailsPanel() {
                   <div className="text-xs text-muted-foreground">{t("Category")}</div>
                   <div className="font-medium">
                     {PARTY_CAT_LABEL[selectedParty.party_category]
-                      ? t(PARTY_CAT_LABEL[selectedParty.party_category])
+                      ? [
+                          selectedParty.party_category,
+                          ...(selectedParty.categories ?? []).filter(
+                            (type: string) => type !== selectedParty.party_category,
+                          ),
+                        ]
+                          .map((type: string) => t(PARTY_CAT_LABEL[type] ?? type))
+                          .join(", ")
                       : selectedParty.party_category}
                   </div>
                 </div>
@@ -1098,6 +1116,35 @@ export function PartyDetailsPanel() {
                   <div className="text-xs text-muted-foreground">{t("Phone")}</div>
                   <div className="font-medium">{selectedParty.phone || "—"}</div>
                 </div>
+                <div>
+                  <div className="text-xs text-muted-foreground">{t("Contact person")}</div>
+                  <div className="font-medium">{selectedParty.contact_person || "—"}</div>
+                </div>
+                <div>
+                  <div className="text-xs text-muted-foreground">{t("Second phone")}</div>
+                  <div className="font-medium">{selectedParty.alt_phone || "—"}</div>
+                </div>
+                {selectedParty.bank_account_number && (
+                  <div className="col-span-2">
+                    <div className="text-xs text-muted-foreground">{t("Bank details")}</div>
+                    <div className="font-medium">
+                      {[
+                        selectedParty.bank_account_holder,
+                        selectedParty.bank_name,
+                        selectedParty.bank_account_number,
+                        selectedParty.bank_ifsc,
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </div>
+                  </div>
+                )}
+                {selectedParty.notes && (
+                  <div className="col-span-2">
+                    <div className="text-xs text-muted-foreground">{t("Notes")}</div>
+                    <div className="font-medium whitespace-pre-line">{selectedParty.notes}</div>
+                  </div>
+                )}
                 <div>
                   <div className="text-xs text-muted-foreground">{t("GSTIN/UIN")}</div>
                   <div className="font-medium">{selectedParty.gstin || "—"}</div>

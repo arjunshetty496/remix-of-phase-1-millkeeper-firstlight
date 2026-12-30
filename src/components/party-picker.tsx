@@ -11,8 +11,14 @@ import {
   CommandList,
 } from "@/components/ui/command";
 import { useLanguage } from "@/lib/language";
+import { isPartyOn } from "@/lib/party-types";
 
-export type PartyOption = { id: string; name: string; phone?: string | null };
+export type PartyOption = {
+  id: string;
+  name: string;
+  phone?: string | null;
+  is_active?: boolean | null;
+};
 
 /** Pick one party by typing part of its name or phone number. */
 export function PartyPicker({
@@ -20,14 +26,20 @@ export function PartyPicker({
   value,
   onChange,
   label,
+  showSwitchedOff = false,
 }: {
   parties: PartyOption[];
   value: string;
   onChange: (partyId: string) => void;
   label: string;
+  /** Statements still need parties that are switched off; new entries do not. */
+  showSwitchedOff?: boolean;
 }) {
   const { t } = useLanguage();
   const [open, setOpen] = useState(false);
+  const shown = parties.filter(
+    (party) => showSwitchedOff || isPartyOn(party) || party.id === value,
+  );
   const selected = parties.find((party) => party.id === value);
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -52,7 +64,7 @@ export function PartyPicker({
           <CommandList>
             <CommandEmpty>{t("No party found. Add it in Parties first.")}</CommandEmpty>
             <CommandGroup>
-              {parties.map((party) => (
+              {shown.map((party) => (
                 <CommandItem
                   key={party.id}
                   value={`${party.name} ${party.phone ?? ""} ${party.id}`}

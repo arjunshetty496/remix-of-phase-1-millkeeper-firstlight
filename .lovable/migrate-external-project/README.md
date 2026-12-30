@@ -32,5 +32,7 @@ Not stored in the code, set up once per project:
 - Secret `VAPID_KEY_SEED` (any random 64-character value; used for push notifications).
 - Records, accounts and uploaded files: none were copied; the first visit creates the Owner account.
 
-20. `sql/66_books_fixes.sql` — a confirmed receipt or payment can be cancelled with a reason, and an account's opening balance counts only from its opening date (same file as `drizzle/migrations/0002_books_fixes.sql`).
+20. `sql/66_books_fixes.sql` — a confirmed receipt or payment can be cancelled with a reason, and an account's opening balance counts only from its opening date.
 19. `sql/65_accounts_fixes.sql` — fixes after the accounts check: the mill's town and PIN code in Settings, a consignee's phone and FSSAI number kept on a bill, freight cancelled with its Intake truck or deleted sale, and removal of an unused proof photo. A new copy of the project also needs `sql/63_starting_rows.sql` run again, because a copy arrives with tables but no rows.
+21. `sql/67_mill_setup.sql` — "Set Up Your Mill" saves business details, accounts, parties and stock into the new books in one step (`save_mill_setup`, Owner only, once).
+22. `sql/68_party_details.sql` — contact person, second phone, bank account, notes, in use or not, and more than one type for a party.

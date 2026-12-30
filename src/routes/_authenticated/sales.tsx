@@ -14,6 +14,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/lib/db";
 import { PageHeader } from "@/components/page-header";
+import { isPartyOn, partyIs } from "@/lib/party-types";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -123,7 +124,8 @@ function Sales() {
       const res = await supabaseAny
         .from("parties")
         .select("id, name, phone, truck_number")
-        .eq("party_category", "truck_owner")
+        .contains("categories", ["truck_owner"])
+        .eq("is_active", true)
         .order("created_at", { ascending: false })
         .limit(200);
       if (res.error) throw res.error;
@@ -233,7 +235,7 @@ function Sales() {
       .replace(/[^a-z0-9]/g, "");
 
   const customerParties = useMemo(
-    () => (parties ?? []).filter((p: any) => p.party_category === "customer"),
+    () => (parties ?? []).filter((p: any) => partyIs(p, "customer") && isPartyOn(p)),
     [parties],
   );
   const customerSuggestions = useMemo(() => {
@@ -358,7 +360,7 @@ function Sales() {
         if (
           customerParty &&
           (customerParty.phone || "") !== sanitizedCustomerPhone &&
-          (sanitizedCustomerPhone || customerParty.party_category === "customer")
+          (sanitizedCustomerPhone || partyIs(customerParty, "customer"))
         ) {
           const { error: updatePhoneErr } = await supabaseAny
             .from("parties")

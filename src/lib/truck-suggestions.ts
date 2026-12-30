@@ -1,3 +1,5 @@
+import { isPartyOn, partyIs } from "./party-types";
+
 /** Trucks and truck owners the mill has already seen, for the suggestion lists in Paddy Intake. */
 export type TruckEntry = {
   /** The truck owner's party id, or "" when the truck was entered without an owner. */
@@ -13,6 +15,8 @@ type PartyRow = {
   phone?: string | null;
   truck_number?: string | null;
   party_category?: string | null;
+  categories?: string[] | null;
+  is_active?: boolean | null;
 };
 
 type IntakeRow = { truck_number?: string | null; truck_owner_party_id?: string | null };
@@ -38,6 +42,8 @@ export function buildTruckDirectory(parties: PartyRow[], intakes: IntakeRow[]): 
     const key = normalizeTruckNumber(truckNumber);
     if (!key || seenTrucks.has(key)) return;
     seenTrucks.add(key);
+    // A switched-off owner's truck is left out, not offered without an owner.
+    if (owner && !isPartyOn(owner)) return;
     if (owner) ownersListed.add(owner.id);
     out.push({
       id: owner?.id ?? "",
@@ -54,7 +60,7 @@ export function buildTruckDirectory(parties: PartyRow[], intakes: IntakeRow[]): 
     push(party.truck_number ?? "", party);
   }
   for (const party of parties) {
-    if (party.party_category !== "truck_owner" || ownersListed.has(party.id)) continue;
+    if (!isPartyOn(party) || !partyIs(party, "truck_owner") || ownersListed.has(party.id)) continue;
     out.push({
       id: party.id,
       truck_number: "",

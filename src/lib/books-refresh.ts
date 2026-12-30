@@ -24,6 +24,8 @@ export const BOOKS_QUERY_KEYS = [
   ["accounts"],
   ["books"],
   ["party-options"],
+  ["truck-owners"],
+  ["freight-transporters"],
 ] as const;
 
 export function refreshBooks(queryClient: QueryClient) {

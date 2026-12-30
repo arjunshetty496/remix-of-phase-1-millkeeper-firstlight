@@ -14,6 +14,7 @@ import { useState, useEffect, useMemo, useRef } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/lib/db";
 import { PageHeader } from "@/components/page-header";
+import { isPartyOn } from "@/lib/party-types";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -722,7 +723,7 @@ function Intake() {
       const [partyRes, intakeRes] = await Promise.all([
         supabase
           .from("parties")
-          .select("id, name, phone, truck_number, party_category")
+          .select("id, name, phone, truck_number, party_category, categories, is_active")
           .order("created_at", { ascending: false })
           .limit(1000),
         supabase
@@ -910,6 +911,7 @@ function Intake() {
       .filter((row: any) => {
         const name = (row.name || "").trim().toLowerCase();
         if (!name || name === needle || row.party_category === "government") return false;
+        if (!isPartyOn(row)) return false;
         return name.includes(needle);
       })
       .slice(0, 6);

@@ -103,6 +103,11 @@ export type PartyRow = {
   name: string;
   phone: string | null;
   party_category: string;
+  is_active: boolean;
+  bank_account_holder: string | null;
+  bank_name: string | null;
+  bank_account_number: string | null;
+  bank_ifsc: string | null;
   opening_balance: number;
   opening_balance_side: string;
 };
@@ -113,7 +118,9 @@ export async function fetchAllParties(): Promise<PartyRow[]> {
   for (;;) {
     const { data, error } = await supabase
       .from("parties")
-      .select("id, name, phone, party_category, opening_balance, opening_balance_side")
+      .select(
+        "id, name, phone, party_category, is_active, bank_account_holder, bank_name, bank_account_number, bank_ifsc, opening_balance, opening_balance_side",
+      )
       .order("name")
       .order("id")
       .range(out.length, out.length + PAGE - 1);

@@ -1,5 +1,20 @@
 {
   "version": "7",
   "dialect": "postgresql",
-  "entries": []
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1798613416228,
+      "tag": "0000_mill_setup",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1798613567152,
+      "tag": "0001_party_details",
+      "breakpoints": true
+    }
+  ]
 }

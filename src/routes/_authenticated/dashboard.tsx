@@ -19,7 +19,9 @@ import {
   ArrowDownRight,
   ShoppingCart,
 } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { OpeningBalancesWizard } from "@/components/opening-balances-wizard";
+import { fetchMoneyPosition } from "@/lib/money-position";
 import { useSession, useRoles } from "@/lib/auth";
 import { useLanguage } from "@/lib/language";
 
@@ -181,22 +183,11 @@ function Dashboard() {
         "dashboard",
       ),
   });
-  const { data: cash } = useQuery({
-    queryKey: ["cash-movements"],
+  // Read from the new books, so the cards agree with Accounts & Ledgers and Parties.
+  const money = useQuery({
+    queryKey: ["account-balances", "dashboard"],
     enabled: showFinance && requiresAuth,
-    queryFn: async () => loadedRows(await supabase.from("cash_movements").select("*"), "dashboard"),
-  });
-  const { data: payables } = useQuery({
-    queryKey: ["payables"],
-    enabled: showFinance && requiresAuth,
-    queryFn: async () =>
-      loadedRows(await supabase.from("suppliers").select("outstanding"), "dashboard"),
-  });
-  const { data: receivables } = useQuery({
-    queryKey: ["receivables"],
-    enabled: showFinance && requiresAuth,
-    queryFn: async () =>
-      loadedRows(await supabase.from("customers").select("outstanding"), "dashboard"),
+    queryFn: fetchMoneyPosition,
   });
   const { data: recentBatches } = useQuery({
     queryKey: ["recent-batches"],
@@ -317,45 +308,25 @@ function Dashboard() {
   const riceToday = sumProd("rice_qtl");
   const recovery = paddyToday > 0 ? (riceToday / paddyToday) * 100 : 0;
 
-  const cashIn = (cash ?? [])
-    .filter((c: any) => c.direction === "in" && c.payment_mode === "cash")
-    .reduce((s: number, c: any) => s + Number(c.amount), 0);
-  const cashOut = (cash ?? [])
-    .filter((c: any) => c.direction === "out" && c.payment_mode === "cash")
-    .reduce((s: number, c: any) => s + Number(c.amount), 0);
-  const bankIn = (cash ?? [])
-    .filter((c: any) => c.direction === "in" && c.payment_mode !== "cash")
-    .reduce((s: number, c: any) => s + Number(c.amount), 0);
-  const bankOut = (cash ?? [])
-    .filter((c: any) => c.direction === "out" && c.payment_mode !== "cash")
-    .reduce((s: number, c: any) => s + Number(c.amount), 0);
-
-  const openingCash = Number(settings?.opening_cash ?? 0);
-  const openingBank = Number(settings?.opening_bank ?? 0);
-  const cashBalance = openingCash + cashIn - cashOut;
-  const bankBalance = openingBank + bankIn - bankOut;
-
-  const totalPayable = (payables ?? []).reduce(
-    (s: number, x: any) => s + Math.max(0, Number(x.outstanding)),
-    0,
-  );
-  const supplierCredit = (payables ?? []).reduce(
-    (s: number, x: any) => s + Math.max(0, -Number(x.outstanding)),
-    0,
-  );
-  const totalReceivable = (receivables ?? []).reduce(
-    (s: number, x: any) => s + Math.max(0, Number(x.outstanding)),
-    0,
-  );
-  const customerCredit = (receivables ?? []).reduce(
-    (s: number, x: any) => s + Math.max(0, -Number(x.outstanding)),
-    0,
-  );
+  const position = money.data;
+  const amount = (value: number | undefined) => (value === undefined ? "—" : inr(value));
 
   return (
     <div className="max-w-7xl mx-auto">
-      {isOwner && <OpeningBalancesWizard open={wizardOpen} onOpenChange={setWizardOpen} />}
-      <PageHeader title={t("Mill Dashboard")} description={t("Live operations snapshot")} />
+      {isOwner && settings && (
+        <OpeningBalancesWizard open={wizardOpen} onOpenChange={setWizardOpen} saved={settings} />
+      )}
+      <PageHeader
+        title={t("Mill Dashboard")}
+        description={t("Live operations snapshot")}
+        actions={
+          isOwner && settings && settings.opening_balances_set === false ? (
+            <Button variant="outline" onClick={() => setWizardOpen(true)}>
+              {t("Set up your mill")}
+            </Button>
+          ) : undefined
+        }
+      />
 
       <h2 className="text-xs font-mono uppercase tracking-wider text-muted-foreground mb-3">
         {t("Inventory")}
@@ -413,38 +384,39 @@ function Dashboard() {
           <h2 className="text-xs font-mono uppercase tracking-wider text-muted-foreground mb-3">
             {t("Finance")}
           </h2>
+          {money.isError && (
+            <p className="mb-3 text-sm text-destructive" role="alert">
+              {t("Balances could not be loaded. Try again.")}
+            </p>
+          )}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-8">
             <Stat
               label="Cash Balance"
-              value={inr(cashBalance)}
+              value={amount(position?.cash.balance)}
               icon={Wallet}
               sub={t("Opn {opening} + In {in} - Out {out}", {
-                opening: inr(openingCash),
-                in: inr(cashIn),
-                out: inr(cashOut),
+                opening: amount(position?.cash.opening),
+                in: amount(position?.cash.moneyIn),
+                out: amount(position?.cash.moneyOut),
               })}
             />
             <Stat
               label="Bank Balance"
-              value={inr(bankBalance)}
+              value={amount(position?.bank.balance)}
               icon={Wallet}
               sub={t("Opn {opening} + In {in} - Out {out}", {
-                opening: inr(openingBank),
-                in: inr(bankIn),
-                out: inr(bankOut),
+                opening: amount(position?.bank.opening),
+                in: amount(position?.bank.moneyIn),
+                out: amount(position?.bank.moneyOut),
               })}
             />
             <Stat
-              label={t(customerCredit > 0 ? "Customer Credit" : "Receivables")}
-              value={inr(customerCredit > 0 ? customerCredit : totalReceivable)}
+              label="Receivables"
+              value={amount(position?.receivable)}
               icon={IndianRupee}
               tone="accent"
             />
-            <Stat
-              label={t(supplierCredit > 0 ? "Supplier Credit" : "Payables")}
-              value={inr(supplierCredit > 0 ? supplierCredit : totalPayable)}
-              icon={IndianRupee}
-            />
+            <Stat label="Payables" value={amount(position?.payable)} icon={IndianRupee} />
           </div>
         </>
       )}

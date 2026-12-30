@@ -3844,7 +3844,14 @@ export type Database = {
       }
       parties: {
         Row: {
+          alt_phone: string | null
+          bank_account_holder: string | null
+          bank_account_number: string | null
+          bank_ifsc: string | null
+          bank_name: string | null
           billing_address: string | null
+          categories: Database["public"]["Enums"]["party_category"][]
+          contact_person: string | null
           created_at: string
           default_collection_category: Database["public"]["Enums"]["collection_category"]
           default_expense_category: Database["public"]["Enums"]["expense_category"]
@@ -3852,7 +3859,9 @@ export type Database = {
           fssai_number: string | null
           gstin: string | null
           id: string
+          is_active: boolean
           name: string
+          notes: string | null
           opening_balance: number
           opening_balance_side: string
           pan: string | null
@@ -3869,7 +3878,14 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          alt_phone?: string | null
+          bank_account_holder?: string | null
+          bank_account_number?: string | null
+          bank_ifsc?: string | null
+          bank_name?: string | null
           billing_address?: string | null
+          categories?: Database["public"]["Enums"]["party_category"][]
+          contact_person?: string | null
           created_at?: string
           default_collection_category?: Database["public"]["Enums"]["collection_category"]
           default_expense_category?: Database["public"]["Enums"]["expense_category"]
@@ -3877,7 +3893,9 @@ export type Database = {
           fssai_number?: string | null
           gstin?: string | null
           id?: string
+          is_active?: boolean
           name: string
+          notes?: string | null
           opening_balance?: number
           opening_balance_side?: string
           pan?: string | null
@@ -3893,7 +3911,14 @@ export type Database = {
           whatsapp?: string | null
         }
         Update: {
+          alt_phone?: string | null
+          bank_account_holder?: string | null
+          bank_account_number?: string | null
+          bank_ifsc?: string | null
+          bank_name?: string | null
           billing_address?: string | null
+          categories?: Database["public"]["Enums"]["party_category"][]
+          contact_person?: string | null
           created_at?: string
           default_collection_category?: Database["public"]["Enums"]["collection_category"]
           default_expense_category?: Database["public"]["Enums"]["expense_category"]
@@ -3901,7 +3926,9 @@ export type Database = {
           fssai_number?: string | null
           gstin?: string | null
           id?: string
+          is_active?: boolean
           name?: string
+          notes?: string | null
           opening_balance?: number
           opening_balance_side?: string
           pan?: string | null
@@ -5787,6 +5814,7 @@ export type Database = {
       party_balances: {
         Row: {
           balance: number | null
+          categories: Database["public"]["Enums"]["party_category"][] | null
           name: string | null
           opening_balance: number | null
           party_category: Database["public"]["Enums"]["party_category"] | null
@@ -6498,6 +6526,7 @@ export type Database = {
         Args: { p_batch_ids: string[] }
         Returns: string[]
       }
+      save_mill_setup: { Args: { p_setup: Json }; Returns: Json }
       save_transfer_adjustments: {
         Args: { p_rows: Json; p_workflow: string; p_workflow_id: string }
         Returns: number

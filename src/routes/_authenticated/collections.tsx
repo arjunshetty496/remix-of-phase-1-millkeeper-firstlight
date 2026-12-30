@@ -288,6 +288,10 @@ function NewEntryForm({ userId, roles }: { userId: string | null; roles: string[
         "collections",
       ),
   });
+  // The party's own bank account, shown while paying it.
+  const payTo = (parties.data ?? []).find(
+    (party) => party.id === partyId && party.bank_account_number,
+  );
   const partyBalance = useQuery({
     queryKey: ["party-balance", partyId],
     enabled: partyId !== "",
@@ -467,6 +471,18 @@ function NewEntryForm({ userId, roles }: { userId: string | null; roles: string[
                   </div>
                 )}
               </>
+            )}
+            {direction === "pay" && payTo && (
+              <div className="mt-3 border-t pt-3 text-sm">
+                <div className="text-xs text-muted-foreground">{t("Pay into")}</div>
+                <div className="font-medium">
+                  {[payTo.bank_account_holder, payTo.bank_name].filter(Boolean).join(" · ")}
+                </div>
+                <div className="font-mono">
+                  {payTo.bank_account_number}
+                  {payTo.bank_ifsc ? ` · ${payTo.bank_ifsc}` : ""}
+                </div>
+              </div>
             )}
           </div>
         )}
