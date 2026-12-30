@@ -395,7 +395,7 @@ export function tallyLedgersXml(ledgers: TallyLedger[]): string {
           `<TALLYMESSAGE xmlns:UDF="TallyUDF"><LEDGER NAME="${xml(ledger.name)}" ACTION="Create">` +
           `<NAME.LIST><NAME>${xml(ledger.name)}</NAME></NAME.LIST>` +
           `<PARENT>${xml(ledger.parent)}</PARENT>` +
-          `<OPENINGBALANCE>${(-ledger.opening).toFixed(2)}</OPENINGBALANCE>` +
+          `<OPENINGBALANCE>${(Math.round(-ledger.opening * 100) / 100 || 0).toFixed(2)}</OPENINGBALANCE>` +
           `</LEDGER></TALLYMESSAGE>`,
       )
       .join("\n"),

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { amountInWords, computeInvoice, hsnSummary } from "@/lib/invoice";
+import { amountInWords, computeInvoice, hsnSummary, splitHsnTax } from "@/lib/invoice";
 import { getDefaultTabsForRole, getRequiredTabsForRoute } from "@/lib/tab-access";
 
 const rice = {
@@ -98,5 +98,29 @@ describe("who gets the Bills page", () => {
   });
   it("covers the pages of one bill", () => {
     expect(getRequiredTabsForRoute("/invoices/new")).toEqual(["/invoices"]);
+  });
+});
+
+describe("Central and State tax in the HSN table", () => {
+  it("puts the odd paisa on the State side, as the bill total does", () => {
+    expect(splitHsnTax([{ hsn: "1006", gstRate: 5, taxable: 1, tax: 0.05 }])).toEqual([
+      { central: 0.03, state: 0.02 },
+    ]);
+  });
+  it("adds up to the bill's CGST and SGST over several rows", () => {
+    const rows = [
+      { hsn: "1006", gstRate: 5, taxable: 1, tax: 0.05 },
+      { hsn: "2302", gstRate: 5, taxable: 1, tax: 0.05 },
+      { hsn: "1213", gstRate: 5, taxable: 1, tax: 0.05 },
+    ];
+    const parts = splitHsnTax(rows);
+    const central = parts.reduce((sum, part) => sum + part.central, 0);
+    const state = parts.reduce((sum, part) => sum + part.state, 0);
+    // The bill: tax 0.15, CGST 0.08, SGST 0.07.
+    expect(central).toBeCloseTo(0.08, 5);
+    expect(state).toBeCloseTo(0.07, 5);
+    parts.forEach((part, index) =>
+      expect(part.central + part.state).toBeCloseTo(rows[index]?.tax ?? 0, 5),
+    );
   });
 });

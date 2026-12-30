@@ -1,6 +1,7 @@
 import { loadedRows } from "@/lib/loaded-rows";
 import { FreightFields } from "@/components/freight-fields";
 import { readFreightChoice, saveFreightCharge } from "@/lib/freight";
+import { refreshBooks } from "@/lib/books-refresh";
 import { createFileRoute } from "@tanstack/react-router";
 import {
   findPartyByName,
@@ -523,7 +524,7 @@ function Sales() {
           source: "sale",
           borneBy: form.freight_borne_by,
           amount: form.freight_amount,
-          hasTransporter: Boolean(truckOwnerParty?.id),
+          hasTransporter: Boolean(truckOwnerParty?.id || form.truck_owner_party_id),
         }),
         quantity_qtl: q,
         rate: form.dispatch_type === "sale" ? +form.rate || 0 : 0,
@@ -647,6 +648,7 @@ function Sales() {
             choice: load.freight,
             transporterPartyId: load.truck_owner_party_id,
           });
+          refreshBooks(qc);
         } catch (freightError: any) {
           toast.warning(
             `Sale saved, but the freight was not: ${freightError?.message ?? ""} Enter it in Pending Amounts.`,

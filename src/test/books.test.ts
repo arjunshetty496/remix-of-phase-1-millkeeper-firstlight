@@ -11,13 +11,8 @@ import {
   type EwayInput,
   type GstBill,
 } from "@/lib/account-exports";
-import {
-  financialYearStart,
-  monthRange,
-  profitAndLoss,
-  shiftDay,
-  trialBalance,
-} from "@/lib/books";
+import { financialYearStart, monthRange, profitAndLoss, shiftDay, trialBalance } from "@/lib/books";
+import { BOOKS_QUERY_KEYS } from "@/lib/books-refresh";
 import { getRequiredTabsForRoute } from "@/lib/tab-access";
 
 describe("dates in the books", () => {
@@ -97,7 +92,13 @@ describe("GSTR-1 working", () => {
   ]);
   it("lists a bill to a GST-registered buyer on its own with CGST and SGST halves", () => {
     expect(result.b2b).toHaveLength(1);
-    expect(result.b2b[0]).toMatchObject({ number: "RM/1", taxable: 1000, cgst: 25, sgst: 25, igst: 0 });
+    expect(result.b2b[0]).toMatchObject({
+      number: "RM/1",
+      taxable: 1000,
+      cgst: 25,
+      sgst: 25,
+      igst: 0,
+    });
   });
   it("adds up other buyers by state, with IGST for another state", () => {
     expect(result.b2c).toEqual([
@@ -109,7 +110,14 @@ describe("GSTR-1 working", () => {
     expect(result.exempt).toBe(1000);
     expect(result.documents).toEqual({ first: "RM/1", last: "RM/5", issued: 4, cancelled: 1 });
     expect(result.hsn).toHaveLength(1);
-    expect(result.hsn[0]).toMatchObject({ quantity: 40, taxable: 4000, igst: 50, cgst: 50, sgst: 50, value: 4150 });
+    expect(result.hsn[0]).toMatchObject({
+      quantity: 40,
+      taxable: 4000,
+      igst: 50,
+      cgst: 50,
+      sgst: 50,
+      value: 4150,
+    });
   });
 });
 
@@ -117,9 +125,25 @@ const eway: EwayInput = {
   kind: "tax_invoice",
   number: "RM/7",
   date: "2026-12-30",
-  seller: { name: "Mill", gstin: "37AAAAA0000A1Z5", address: "Road", place: "Guntur", pinCode: "522001", stateCode: "37" },
-  buyer: { name: "Buyer", gstin: "", address: "Street", place: "Hyderabad", pinCode: "500001", stateCode: "36" },
-  items: [{ description: "Rice", hsn: "1006", unit: "Qtl", quantity: 250, gstRate: 5, amount: 1267000 }],
+  seller: {
+    name: "Mill",
+    gstin: "37AAAAA0000A1Z5",
+    address: "Road",
+    place: "Guntur",
+    pinCode: "522001",
+    stateCode: "37",
+  },
+  buyer: {
+    name: "Buyer",
+    gstin: "",
+    address: "Street",
+    place: "Hyderabad",
+    pinCode: "500001",
+    stateCode: "36",
+  },
+  items: [
+    { description: "Rice", hsn: "1006", unit: "Qtl", quantity: 250, gstRate: 5, amount: 1267000 },
+  ],
   taxable: 1267000,
   cgst: 0,
   sgst: 0,
@@ -192,6 +216,10 @@ describe("Tally files", () => {
     expect(file).toContain("A &amp; B Traders");
     expect(file).toContain("<OPENINGBALANCE>750.00</OPENINGBALANCE>");
   });
+  it("writes a ledger with nothing to start with as 0.00, never -0.00", () => {
+    const file = tallyLedgersXml([{ name: "Cash", parent: "Cash-in-Hand", opening: 0 }]);
+    expect(file).toContain("<OPENINGBALANCE>0.00</OPENINGBALANCE>");
+  });
   it("writes an entry with the debit negative and the credit positive", () => {
     const file = tallyVouchersXml([
       {
@@ -208,8 +236,12 @@ describe("Tally files", () => {
     ]);
     expect(file).toContain('VCHTYPE="Receipt"');
     expect(file).toContain("<DATE>20261230</DATE>");
-    expect(file).toContain("<LEDGERNAME>Cash</LEDGERNAME><ISDEEMEDPOSITIVE>Yes</ISDEEMEDPOSITIVE><AMOUNT>-1000.00</AMOUNT>");
-    expect(file).toContain("<LEDGERNAME>Buyer</LEDGERNAME><ISDEEMEDPOSITIVE>No</ISDEEMEDPOSITIVE><AMOUNT>1000.00</AMOUNT>");
+    expect(file).toContain(
+      "<LEDGERNAME>Cash</LEDGERNAME><ISDEEMEDPOSITIVE>Yes</ISDEEMEDPOSITIVE><AMOUNT>-1000.00</AMOUNT>",
+    );
+    expect(file).toContain(
+      "<LEDGERNAME>Buyer</LEDGERNAME><ISDEEMEDPOSITIVE>No</ISDEEMEDPOSITIVE><AMOUNT>1000.00</AMOUNT>",
+    );
   });
 });
 
@@ -219,5 +251,23 @@ describe("files and access", () => {
   });
   it("needs the Books page for the accounts reports", () => {
     expect(getRequiredTabsForRoute("/reports/accounts")).toEqual(["/books"]);
+  });
+});
+
+describe("refreshing after a saved entry", () => {
+  it("covers the statements and every accounts report", () => {
+    const keys = BOOKS_QUERY_KEYS.map((key) => key[0]);
+    for (const key of [
+      "ledger-statement",
+      "daybook",
+      "trial-balance",
+      "head-totals",
+      "party-ageing",
+      "gst-bills",
+      "party-balance",
+      "account-balances",
+    ]) {
+      expect(keys).toContain(key);
+    }
   });
 });

@@ -28,11 +28,13 @@ import { INDIAN_STATES, stateByCode } from "@/lib/indian-states";
 import { ENTRY_APPROVAL_DEFAULT_KEY, useEntryApprovalDefault } from "@/lib/use-entry-approval";
 
 const PROFILE_COLUMNS =
-  "business_name, business_address, business_gstin, business_pan, business_state_name, business_state_code, business_phone, business_email, fssai_number, fssai_valid_till, bank_account_holder, bank_name, bank_account_number, bank_branch_ifsc, bank_swift, invoice_declaration, invoice_prefix, invoice_next_number";
+  "business_name, business_address, business_place, business_pincode, business_gstin, business_pan, business_state_name, business_state_code, business_phone, business_email, fssai_number, fssai_valid_till, bank_account_holder, bank_name, bank_account_number, bank_branch_ifsc, bank_swift, invoice_declaration, invoice_prefix, invoice_next_number";
 
 const EMPTY = {
   business_name: "",
   business_address: "",
+  business_place: "",
+  business_pincode: "",
   business_gstin: "",
   business_pan: "",
   business_state_code: "",
@@ -95,6 +97,8 @@ export function BusinessProfileCard() {
     setForm({
       business_name: saved.business_name ?? "",
       business_address: saved.business_address ?? "",
+      business_place: saved.business_place ?? "",
+      business_pincode: saved.business_pincode ?? "",
       business_gstin: saved.business_gstin ?? "",
       business_pan: saved.business_pan ?? "",
       business_state_code: saved.business_state_code ?? "",
@@ -124,6 +128,8 @@ export function BusinessProfileCard() {
       await saveSettings({
         business_name: text(form.business_name),
         business_address: text(form.business_address),
+        business_place: text(form.business_place),
+        business_pincode: text(form.business_pincode),
         business_gstin: normalizeGstin(form.business_gstin),
         business_pan: normalizePan(form.business_pan),
         business_state_name: state?.name ?? null,
@@ -145,6 +151,7 @@ export function BusinessProfileCard() {
     onSuccess: () => {
       toast.success(t("Business profile saved"));
       void queryClient.invalidateQueries({ queryKey: BUSINESS_PROFILE_KEY });
+      void queryClient.invalidateQueries({ queryKey: ["mill-settings"] });
     },
     onError: (error: Error) => toast.error(t(error.message)),
   });
@@ -197,6 +204,8 @@ export function BusinessProfileCard() {
               onChange={(event) => setForm({ ...form, business_address: event.target.value })}
             />
           </div>
+          {field("business_place", "Town or city (for the e-Way Bill)")}
+          {field("business_pincode", "PIN code", { placeholder: "500001" })}
           <div className="space-y-2">
             <Label htmlFor="business-gstin">{t("GSTIN/UIN")}</Label>
             <Input

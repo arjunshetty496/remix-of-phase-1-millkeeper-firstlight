@@ -3,6 +3,7 @@ import {
   INVOICE_KIND_LABEL,
   amountInWords,
   hsnSummary,
+  splitHsnTax,
   type InvoiceDetailKey,
   type InvoiceKind,
 } from "@/lib/invoice";
@@ -102,6 +103,7 @@ export function InvoicePaper({ bill }: { bill: BillData }) {
   const totalQuantity = bill.items.reduce((sum, item) => sum + item.quantity, 0);
   const unit = bill.items[0]?.unit || "Qtl";
   const summary = hsnSummary(bill.items.map((item) => ({ ...item, hsn: item.hsn ?? "" })));
+  const halves = splitHsnTax(summary);
   const d = bill.details;
 
   return (
@@ -284,16 +286,16 @@ export function InvoicePaper({ bill }: { bill: BillData }) {
           </tr>
         </thead>
         <tbody>
-          {summary.map((row) => (
+          {summary.map((row, index) => (
             <tr key={`${row.hsn}-${row.gstRate}`}>
               <td>{row.hsn}</td>
               <td className="num">{money(row.taxable)}</td>
               {taxed && split && (
                 <>
                   <td className="num">{row.gstRate / 2}%</td>
-                  <td className="num">{money(row.tax / 2)}</td>
+                  <td className="num">{money(halves[index]?.central ?? 0)}</td>
                   <td className="num">{row.gstRate / 2}%</td>
-                  <td className="num">{money(row.tax / 2)}</td>
+                  <td className="num">{money(halves[index]?.state ?? 0)}</td>
                 </>
               )}
               {taxed && !split && (

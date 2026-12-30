@@ -24,23 +24,12 @@ import {
   type BookEntryKind,
 } from "@/lib/books";
 import { fetchAccounts, fetchAllParties, fetchHeads } from "@/lib/books-data";
+import { refreshBooks } from "@/lib/books-refresh";
 import { fmtAmount, fmtDate } from "@/lib/format";
 import { createInFlight } from "@/lib/in-flight";
 import { loadedRows } from "@/lib/loaded-rows";
 
 const ENTRIES_KEY = ["book-entries"] as const;
-
-/** Every list a book entry can change, so no screen keeps showing an old balance. */
-const AFFECTED_KEYS = [
-  ENTRIES_KEY,
-  ["ledger-statement"],
-  ["daybook"],
-  ["party-balance"],
-  ["party-balances"],
-  ["account-balances"],
-  ["account-ledger"],
-  ["accounts-report"],
-] as const;
 
 function AccountSelect({
   id,
@@ -119,7 +108,7 @@ export function BookEntries({ canEnter }: { canEnter: boolean }) {
   });
 
   const refresh = () => {
-    for (const queryKey of AFFECTED_KEYS) void queryClient.invalidateQueries({ queryKey });
+    refreshBooks(queryClient);
   };
 
   const save = useMutation({

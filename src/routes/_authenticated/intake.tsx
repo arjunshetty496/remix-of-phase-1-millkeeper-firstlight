@@ -1,5 +1,6 @@
 import { FreightFields } from "@/components/freight-fields";
 import { readFreightChoice, saveFreightCharge } from "@/lib/freight";
+import { refreshBooks } from "@/lib/books-refresh";
 import { createFileRoute } from "@tanstack/react-router";
 import { defaultProcessKey, processOptions } from "@/lib/processes";
 import { useProcesses } from "@/lib/use-processes";
@@ -1086,6 +1087,7 @@ function Intake() {
           choice: freightChoice,
           transporterPartyId: truckOwnerParty?.id,
         });
+        refreshBooks(qc);
       } catch (freightError: any) {
         toast.warning(
           `Truck saved, but the freight was not: ${freightError?.message ?? ""} Enter it in Pending Amounts.`,

@@ -51,8 +51,10 @@ export const Route = createFileRoute("/_authenticated/accounts")({
   component: AccountsPage,
 });
 
+import { todayInIndia } from "@/lib/books";
+
 const NO_HOLDER = "none";
-const today = () => new Date().toISOString().slice(0, 10);
+const today = todayInIndia;
 
 type AccountForm = {
   id: string | null;

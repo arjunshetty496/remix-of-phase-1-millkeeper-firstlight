@@ -11,6 +11,7 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { canConfirmEntries } from "@/lib/accounts";
 import { useRoles, useSession } from "@/lib/auth";
+import { refreshBooks } from "@/lib/books-refresh";
 import { fmtDate } from "@/lib/format";
 import { whatsappBillLink } from "@/lib/invoice";
 import { billFromRow } from "@/lib/invoice-records";
@@ -56,7 +57,7 @@ function BillPage() {
       toast.success("Bill cancelled and removed from the buyer's ledger");
       setCancelling(false);
       void qc.invalidateQueries({ queryKey: ["invoice", invoiceId] });
-      void qc.invalidateQueries({ queryKey: ["invoices"] });
+      refreshBooks(qc);
     },
     onError: (error) => toast.error(error instanceof Error ? error.message : "Could not cancel"),
   });

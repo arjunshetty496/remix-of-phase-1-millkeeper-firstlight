@@ -174,6 +174,25 @@ export function hsnSummary(
   return [...rows.values()];
 }
 
+/**
+ * Central and State tax for each row of the HSN table. Each row is halved to the paisa and the
+ * odd paisa goes to the State side, as on the bill total; any paisa still left over after that
+ * is put on the row with the most tax, so the columns add up to the bill's CGST and SGST.
+ */
+export function splitHsnTax(rows: HsnRow[]): Array<{ central: number; state: number }> {
+  const parts = rows.map((row) => ({ central: round2(row.tax / 2), state: 0 }));
+  const total = round2(rows.reduce((sum, row) => sum + row.tax, 0));
+  const left = round2(round2(total / 2) - parts.reduce((sum, part) => sum + part.central, 0));
+  let largest = 0;
+  rows.forEach((row, index) => {
+    if (row.tax > (rows[largest]?.tax ?? 0)) largest = index;
+  });
+  return parts.map((part, index) => {
+    const central = index === largest ? round2(part.central + left) : part.central;
+    return { central, state: round2((rows[index]?.tax ?? 0) - central) };
+  });
+}
+
 /** What a product is called on a bill and its usual HSN code; both can be changed on the form. */
 export const PRODUCT_ON_BILL: Record<string, { description: string; hsn: string }> = {
   rice: { description: "Rice", hsn: "1006" },

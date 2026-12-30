@@ -1,11 +1,18 @@
 import { Download } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
 import type { BillData } from "@/components/invoice-paper";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { downloadText, ewayBillJson, ewayBillProblems, type EwayInput } from "@/lib/account-exports";
+import {
+  downloadText,
+  ewayBillJson,
+  ewayBillProblems,
+  type EwayInput,
+} from "@/lib/account-exports";
 
 const FIELDS = [
   { key: "distanceKm", label: "Distance (km)", mode: "numeric" },
@@ -34,6 +41,28 @@ export function EwayBillCard({ bill }: { bill: BillData }) {
     transporterId: "",
     transportDocNo: bill.details.lr_rr_no ?? "",
   });
+  // The mill's own PIN code and place come from Settings; what is typed here is kept.
+  const mill = useQuery({
+    queryKey: ["mill-settings", "eway"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("mill_settings")
+        .select("business_pincode, business_place")
+        .eq("id", 1)
+        .maybeSingle();
+      if (error) throw error;
+      return data;
+    },
+  });
+  useEffect(() => {
+    const saved = mill.data;
+    if (!saved) return;
+    setValues((current) => ({
+      ...current,
+      sellerPin: current.sellerPin || (saved.business_pincode ?? ""),
+      sellerPlace: current.sellerPlace || (saved.business_place ?? ""),
+    }));
+  }, [mill.data]);
   // Goods are delivered to the consignee when the bill names one.
   const receiver = bill.consignee.name ? bill.consignee : bill.buyer;
   const input: EwayInput = {

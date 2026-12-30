@@ -50,13 +50,16 @@ import {
 } from "@/lib/accounts";
 import { useEntryApprovalDefault } from "@/lib/use-entry-approval";
 import { PENDING_ENTRY_COUNT_KEY } from "@/lib/use-money-entries";
+import { todayInIndia } from "@/lib/books";
+import { fetchAllParties } from "@/lib/books-data";
+import { refreshBooks } from "@/lib/books-refresh";
 
 export const Route = createFileRoute("/_authenticated/collections")({
   head: () => ({ meta: [{ title: "Collections and Payments — Rice Mill Ops" }] }),
   component: CollectionsAndPayments,
 });
 
-const today = () => new Date().toISOString().slice(0, 10);
+const today = todayInIndia;
 const ENTRIES_KEY = ["money-entries"] as const;
 const ENTRY_COLUMNS =
   "id, voucher_number, voucher_date, voucher_type, status, narration, reference, proof_path, payment_mode, created_by, created_at, decided_by, decided_at, decision_note, ledger_lines(debit, credit, account_id, party_id, accounts(name), parties(name))";
@@ -107,16 +110,8 @@ function toEntry(row: any): Entry {
 function useInvalidateMoney() {
   const queryClient = useQueryClient();
   return () => {
-    for (const queryKey of [
-      ENTRIES_KEY,
-      PENDING_ENTRY_COUNT_KEY,
-      ["party-balance"],
-      ["party-balances"],
-      ["account-balances"],
-      ["account-ledger"],
-    ]) {
-      void queryClient.invalidateQueries({ queryKey });
-    }
+    void queryClient.invalidateQueries({ queryKey: PENDING_ENTRY_COUNT_KEY });
+    refreshBooks(queryClient);
   };
 }
 
@@ -254,11 +249,8 @@ function NewEntryForm({ userId, roles }: { userId: string | null; roles: string[
 
   const parties = useQuery({
     queryKey: ["party-options"],
-    queryFn: async () =>
-      loadedRows(
-        await supabase.from("parties").select("id, name, phone").order("name").order("id"),
-        "collections",
-      ),
+    // Read a page at a time so a long party list is never cut short.
+    queryFn: fetchAllParties,
   });
   const accounts = useQuery({
     queryKey: ["accounts", "active"],
@@ -352,7 +344,11 @@ function NewEntryForm({ userId, roles }: { userId: string | null; roles: string[
         p_notes: notes,
         p_proof_path: proofPath ?? undefined,
       });
-      if (error) throw error;
+      if (error) {
+        // The entry was refused, so its photo is not kept.
+        if (proofPath) await supabase.storage.from("payment-proofs").remove([proofPath]);
+        throw error;
+      }
       return data as { status: string; voucher_number: number };
     },
     onSuccess: (result) => {

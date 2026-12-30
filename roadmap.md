@@ -230,3 +230,12 @@ Decisions: start fresh with opening balances; old finance records stay as refere
 - [x] Phase 6 — Reports: `/reports/accounts` (needs the Books page) with Trial Balance, Profit & Loss, Outstanding by age, GSTR-1 / HSN working with CSV sheets, Tally export (ledgers file, entries file); e-Way Bill file on a bill. Tests: `src/test/books.test.ts`.
   - [ ] Not clicked through signed in (no account exists in this copy). The Tally and e-Way Bill files were not tried against Tally or the portal.
   - Profit & Loss counts only the new books and does not value stock; the GST working is not filed from the app.
+
+## Fixes after the check of the accounts work (30 Dec 2026)
+
+- [x] Starting lists added again to this copy's database (stock totals, Settings row, five processes, 24 account heads).
+- [x] Saving or cancelling a bill, a Collections and Payments entry, freight or a Books entry refreshes balances, statements, Daybook and every accounts report (`src/lib/books-refresh.ts`).
+- [x] Sales: freight borne by us accepts a truck owner already chosen. Bills: a separate consignee keeps phone and FSSAI number; the HSN table's Central/State tax adds up to the bill's CGST and SGST. Tally ledgers file writes 0.00, not -0.00. New Bill, Collections and Payments and Accounts start on today's date in India.
+- [x] Cancelling an Intake truck or deleting a sale cancels the freight entered for it (tried in a database run that was undone: owed 2200, then 700, then 0).
+- [x] Party and truck-owner pickers read every party, not only the first 1,000. Settings has the mill's town and PIN code, which fill the e-Way Bill card. A proof photo of an entry that failed to save is removed.
+- [ ] Still not clicked through signed in (no account exists in this copy). Telugu and Hindi wording for the accounts screens is still to do.

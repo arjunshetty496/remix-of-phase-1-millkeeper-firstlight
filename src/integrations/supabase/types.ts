@@ -3175,6 +3175,8 @@ export type Database = {
           business_name: string | null
           business_pan: string | null
           business_phone: string | null
+          business_pincode: string | null
+          business_place: string | null
           business_state_code: string | null
           business_state_name: string | null
           entry_approval_default: string
@@ -3216,6 +3218,8 @@ export type Database = {
           business_name?: string | null
           business_pan?: string | null
           business_phone?: string | null
+          business_pincode?: string | null
+          business_place?: string | null
           business_state_code?: string | null
           business_state_name?: string | null
           entry_approval_default?: string
@@ -3256,6 +3260,8 @@ export type Database = {
           business_name?: string | null
           business_pan?: string | null
           business_phone?: string | null
+          business_pincode?: string | null
+          business_place?: string | null
           business_state_code?: string | null
           business_state_name?: string | null
           entry_approval_default?: string

@@ -15,6 +15,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { balanceSide } from "@/lib/accounts";
+import { refreshBooks } from "@/lib/books-refresh";
 import { fmtAmount, fmtDate } from "@/lib/format";
 import {
   FREIGHT_BORNE_BY_LABEL,
@@ -63,15 +64,20 @@ export function FreightTab() {
   const transporters = useQuery({
     queryKey: ["freight-transporters"],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("parties")
-        .select("id, name")
-        .eq("party_category", "truck_owner")
-        .order("name")
-        .order("id")
-        .limit(1000);
-      if (error) throw error;
-      return (data ?? []) as Transporter[];
+      // Read a page at a time so a long list of truck owners is never cut short.
+      const all: Transporter[] = [];
+      for (;;) {
+        const { data, error } = await supabase
+          .from("parties")
+          .select("id, name")
+          .eq("party_category", "truck_owner")
+          .order("name")
+          .order("id")
+          .range(all.length, all.length + 999);
+        if (error) throw error;
+        if (!data || data.length === 0) return all;
+        all.push(...data);
+      }
     },
   });
   const balances = useQuery({
@@ -297,14 +303,7 @@ function FreightRow({
           ? "Freight added to the transporter's ledger"
           : "Saved — nothing owed for this truck",
       );
-      for (const key of [
-        "freight-pending",
-        "freight-entered",
-        "freight-transporter-balances",
-        "pending-amounts-count",
-      ]) {
-        void qc.invalidateQueries({ queryKey: [key] });
-      }
+      refreshBooks(qc);
       onDone?.();
     },
     onError: (error) => toast.error(errorText(error)),

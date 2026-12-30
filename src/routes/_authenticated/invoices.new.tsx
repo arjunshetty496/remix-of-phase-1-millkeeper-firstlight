@@ -20,6 +20,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { todayInIndia } from "@/lib/books";
+import { refreshBooks } from "@/lib/books-refresh";
 import { tonToQtl } from "@/lib/format";
 import { createInFlight } from "@/lib/in-flight";
 import { INDIAN_STATES, stateByCode } from "@/lib/indian-states";
@@ -44,7 +46,7 @@ export const Route = createFileRoute("/_authenticated/invoices/new")({
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const NO_STATE = "none";
-const today = () => new Date().toISOString().slice(0, 10);
+const today = todayInIndia;
 
 type PartyForm = {
   name: string;
@@ -223,16 +225,25 @@ function NewBillPage() {
   const parties = useQuery({
     queryKey: ["party-options", "billing"],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("parties")
-        .select(
-          "id, name, phone, gstin, pan, state_code, billing_address, shipping_address, fssai_number",
-        )
-        .order("name")
-        .order("id")
-        .limit(1000);
-      if (error) throw error;
-      return data ?? [];
+      // Read a page at a time so a long party list is never cut short.
+      const read = async (from: number) => {
+        const { data, error } = await supabase
+          .from("parties")
+          .select(
+            "id, name, phone, gstin, pan, state_code, billing_address, shipping_address, fssai_number",
+          )
+          .order("name")
+          .order("id")
+          .range(from, from + 999);
+        if (error) throw error;
+        return data ?? [];
+      };
+      const all = await read(0);
+      for (;;) {
+        const page = await read(all.length);
+        if (page.length === 0) return all;
+        all.push(...page);
+      }
     },
   });
   const sale = useQuery({
@@ -374,7 +385,7 @@ function NewBillPage() {
     },
     onSuccess: (id) => {
       toast.success("Bill saved and added to the buyer's ledger");
-      void qc.invalidateQueries({ queryKey: ["invoices"] });
+      refreshBooks(qc);
       void qc.invalidateQueries({ queryKey: ["mill-settings"] });
       void navigate({ to: "/invoices/$invoiceId", params: { invoiceId: id } });
     },
