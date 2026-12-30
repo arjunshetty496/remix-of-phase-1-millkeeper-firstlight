@@ -220,7 +220,9 @@ Decisions: start fresh with opening balances; old finance records stay as refere
   - [ ] Not clicked in the app (no sign-in available to me): Accounts page, Settings cards, Users approval choice, party form.
   - [ ] Telugu and Hindi wording for the new screens — left for later, as asked.
 - [x] Phase 2 — Collections and Payments: tab renamed, Receive/Pay form with the party's current balance, account picker, proof photo, Pending confirmation queue with a count in the side menu (confirm with corrected amount, reject with reason, cancel). Not yet clicked through signed in: no account exists in this database.
-- [ ] Phase 3 — Freight: borne by Us / Supplier / Buyer on Intake and Sales, Transport / Freight tab in Pending Amounts, transporter ledger posting.
+- [x] Phase 3 — Freight: "Freight borne by" (Us / Supplier on Intake, Us / Buyer on Sales, or decide later) with an optional amount; Transport / Freight tab in Pending Amounts (trucks waiting, transporter balances, recent freight with Change); borne by us posts Freight inward/outward against the transporter, otherwise nothing is posted (`sql/60_freight_charges.sql`).
+  - Tried in a database run that was undone: undecided trucks are listed; borne by us without an amount stays listed and owes nothing; 1500 then changed to 1800 leaves the transporter owed 1800 with the first entry cancelled; switching to buyer clears it; an amount with no transporter and "supplier" on a sale are refused.
+  - [ ] Not clicked in the app (no sign-in available). Cancelling an Intake truck after its freight was posted does not remove the freight; change it to "Supplier" from the recent list.
 - [ ] Phase 4 — Bill of Supply / Tax Invoice matching the uploaded sample, amount in words, print/PDF, WhatsApp.
 - [ ] Phase 5 — Books: party ledgers and statements, Daybook, contra, party-to-party settlements, debit/credit notes, legacy records view; Cashbook and Bankbook are replaced then.
 - [ ] Phase 6 — Reports: Trial Balance, Profit & Loss, ageing, GSTR-1/HSN, e-Way Bill JSON, Tally export.

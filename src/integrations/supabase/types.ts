@@ -1818,6 +1818,85 @@ export type Database = {
           },
         ]
       }
+      freight_charges: {
+        Row: {
+          amount: number | null
+          borne_by: string
+          created_at: string
+          created_by: string | null
+          id: string
+          intake_id: string | null
+          notes: string | null
+          sale_id: string | null
+          transporter_party_id: string | null
+          updated_at: string
+          voucher_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          amount?: number | null
+          borne_by: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          intake_id?: string | null
+          notes?: string | null
+          sale_id?: string | null
+          transporter_party_id?: string | null
+          updated_at?: string
+          voucher_id?: string | null
+        }
+        Update: {
+          amount?: number | null
+          borne_by?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          intake_id?: string | null
+          notes?: string | null
+          sale_id?: string | null
+          transporter_party_id?: string | null
+          updated_at?: string
+          voucher_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "freight_charges_intake_id_fkey"
+            columns: ["intake_id"]
+            isOneToOne: true
+            referencedRelation: "paddy_intakes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "freight_charges_sale_id_fkey"
+            columns: ["sale_id"]
+            isOneToOne: true
+            referencedRelation: "sales"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "freight_charges_transporter_party_id_fkey"
+            columns: ["transporter_party_id"]
+            isOneToOne: false
+            referencedRelation: "parties"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "freight_charges_transporter_party_id_fkey"
+            columns: ["transporter_party_id"]
+            isOneToOne: false
+            referencedRelation: "party_balances"
+            referencedColumns: ["party_id"]
+          },
+          {
+            foreignKeyName: "freight_charges_voucher_id_fkey"
+            columns: ["voucher_id"]
+            isOneToOne: false
+            referencedRelation: "ledger_vouchers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       godown_arrival_plans: {
         Row: {
           created_at: string
@@ -5504,6 +5583,23 @@ export type Database = {
           },
         ]
       }
+      freight_pending: {
+        Row: {
+          borne_by: string | null
+          created_at: string | null
+          entry_date: string | null
+          freight_id: string | null
+          label: string | null
+          other_party_name: string | null
+          source: string | null
+          source_id: string | null
+          transporter_name: string | null
+          transporter_party_id: string | null
+          truck_number: string | null
+        }
+        ComputedFields: never
+        Relationships: []
+      }
       party_balances: {
         Row: {
           balance: number | null
@@ -6173,6 +6269,17 @@ export type Database = {
       save_transfer_adjustments: {
         Args: { p_rows: Json; p_workflow: string; p_workflow_id: string }
         Returns: number
+      }
+      set_freight_charge: {
+        Args: {
+          p_amount?: number
+          p_borne_by: string
+          p_notes?: string
+          p_source: string
+          p_source_id: string
+          p_transporter_party_id?: string
+        }
+        Returns: Json
       }
       start_cooker_unload: {
         Args: {

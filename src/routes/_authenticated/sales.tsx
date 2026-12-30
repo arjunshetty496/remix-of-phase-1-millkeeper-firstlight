@@ -1,4 +1,6 @@
 import { loadedRows } from "@/lib/loaded-rows";
+import { FreightFields } from "@/components/freight-fields";
+import { readFreightChoice, saveFreightCharge } from "@/lib/freight";
 import { createFileRoute } from "@tanstack/react-router";
 import {
   findPartyByName,
@@ -84,6 +86,8 @@ function Sales() {
     truck_owner_party_id: "",
     truck_owner_name: "",
     truck_owner_number: "",
+    freight_borne_by: "",
+    freight_amount: "",
     quantity: "",
     rate: "",
     amount: "",
@@ -513,7 +517,14 @@ function Sales() {
         truck_number: form.truck_number || null,
         truck_owner_name: form.truck_owner_name || null,
         truck_owner_number: form.truck_owner_number || null,
-        truck_owner_party_id: form.truck_owner_party_id || null,
+        truck_owner_party_id: truckOwnerParty?.id || form.truck_owner_party_id || null,
+        // Saved with the sale when the load is completed.
+        freight: readFreightChoice({
+          source: "sale",
+          borneBy: form.freight_borne_by,
+          amount: form.freight_amount,
+          hasTransporter: Boolean(truckOwnerParty?.id),
+        }),
         quantity_qtl: q,
         rate: form.dispatch_type === "sale" ? +form.rate || 0 : 0,
         total_amount: form.dispatch_type === "sale" ? total : 0,
@@ -553,6 +564,8 @@ function Sales() {
         truck_owner_party_id: "",
         truck_owner_name: "",
         truck_owner_number: "",
+        freight_borne_by: "",
+        freight_amount: "",
         quantity: "",
         rate: "",
         amount: "",
@@ -568,6 +581,7 @@ function Sales() {
     mutationFn: async (load: any) => {
       const q = Number(load.quantity_qtl || 0);
       if (q <= 0) throw new Error("Invalid load quantity");
+      let saleId: string | null = null;
 
       const sourcePlaceId = load.source_place_id || load.final_rice_silo_id || null;
       if (load.product === "rice" && sourcePlaceId) {
@@ -600,6 +614,7 @@ function Sales() {
         if (rpcError || !rpcSale) {
           throw rpcError || new Error("Failed to record the rice sale");
         }
+        saleId = String(rpcSale);
       } else {
         const { data: insertedSale, error: salesError } = await supabaseAny
           .from("sales")
@@ -621,6 +636,22 @@ function Sales() {
           .single();
         if (salesError || !insertedSale)
           throw salesError || new Error("Failed to create sale record");
+        saleId = insertedSale.id;
+      }
+      if (load.freight && saleId) {
+        // The sale is saved; a refused freight entry is entered again in Pending Amounts.
+        try {
+          await saveFreightCharge({
+            source: "sale",
+            sourceId: saleId,
+            choice: load.freight,
+            transporterPartyId: load.truck_owner_party_id,
+          });
+        } catch (freightError: any) {
+          toast.warning(
+            `Sale saved, but the freight was not: ${freightError?.message ?? ""} Enter it in Pending Amounts.`,
+          );
+        }
       }
     },
     onSuccess: (_data, load) => {
@@ -995,6 +1026,13 @@ function Sales() {
                     maxLength={10}
                   />
                 </div>
+                <FreightFields
+                  source="sale"
+                  borneBy={form.freight_borne_by}
+                  amount={form.freight_amount}
+                  onChange={(patch) => setForm({ ...form, ...patch })}
+                  className="grid gap-2 sm:col-span-2 sm:grid-cols-2"
+                />
                 <div className="space-y-2 sm:col-span-2">
                   <Label>{t("Quantity (ton)")}</Label>
                   <Input

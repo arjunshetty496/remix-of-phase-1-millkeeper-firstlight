@@ -1,3 +1,5 @@
+import { FreightFields } from "@/components/freight-fields";
+import { readFreightChoice, saveFreightCharge } from "@/lib/freight";
 import { createFileRoute } from "@tanstack/react-router";
 import { defaultProcessKey, processOptions } from "@/lib/processes";
 import { useProcesses } from "@/lib/use-processes";
@@ -192,6 +194,8 @@ function Intake() {
     truck_owner_party_id: "",
     truck_owner_name: "",
     truck_owner_number: "",
+    freight_borne_by: "",
+    freight_amount: "",
     owner_type: "private" as "private" | "government",
     owner_party_id: "",
     owner_name: "",
@@ -1041,6 +1045,14 @@ function Intake() {
       }
     }
 
+    // Checked before the truck is saved, so a wrong freight entry stops here.
+    const freightChoice = readFreightChoice({
+      source: "intake",
+      borneBy: entry.freight_borne_by,
+      amount: entry.freight_amount,
+      hasTransporter: Boolean(truckOwnerParty?.id),
+    });
+
     // The batch and its truck are saved together by the database, or not at all.
     const { data: issued, error: issueError } = await supabase.rpc("issue_truck_to_unload", {
       p_owner_type: entry.owner_type,
@@ -1065,6 +1077,21 @@ function Intake() {
     if (issueError) throw issueError;
     if (!issued?.batch_number)
       throw new Error(t("Failed to generate batch number from the database"));
+    if (freightChoice && issued.intake_id) {
+      // The truck is saved; a refused freight entry is entered again in Pending Amounts.
+      try {
+        await saveFreightCharge({
+          source: "intake",
+          sourceId: issued.intake_id,
+          choice: freightChoice,
+          transporterPartyId: truckOwnerParty?.id,
+        });
+      } catch (freightError: any) {
+        toast.warning(
+          `Truck saved, but the freight was not: ${freightError?.message ?? ""} Enter it in Pending Amounts.`,
+        );
+      }
+    }
     return issued as { id: string; batch_number: string };
   };
 
@@ -1826,6 +1853,14 @@ function Intake() {
                           />
                         </div>
                       </div>
+
+                      <FreightFields
+                        source="intake"
+                        borneBy={box.freight_borne_by ?? ""}
+                        amount={box.freight_amount ?? ""}
+                        onChange={(patch) => updateIssueBox(box.id, patch)}
+                        className="grid sm:grid-cols-3 gap-2"
+                      />
 
                       <div className="grid items-end sm:grid-cols-3 gap-2">
                         <div className="space-y-1">

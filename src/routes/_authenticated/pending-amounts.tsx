@@ -22,6 +22,7 @@ import { toast } from "sonner";
 import { qtl, ton, tonToQtl, fmtDate, fmtAmount } from "@/lib/format";
 import { getIntlLocale } from "@/lib/language-settings";
 import { usePendingCounts } from "@/lib/pending-counts";
+import { FreightTab } from "@/components/freight-pending";
 
 const parseNumber = (value: string) => value.replace(/[^0-9.]/g, "");
 
@@ -95,6 +96,14 @@ function PendingAmounts() {
               </Badge>
             )}
           </TabsTrigger>
+          <TabsTrigger value="freight" className="gap-2">
+            Transport / Freight
+            {(counts.data?.freight ?? 0) > 0 && (
+              <Badge variant="destructive" className="h-5 px-1.5">
+                {counts.data?.freight}
+              </Badge>
+            )}
+          </TabsTrigger>
         </TabsList>
 
         <TabsContent value="batches" className="space-y-3">
@@ -117,6 +126,10 @@ function PendingAmounts() {
           {(pendingSales ?? []).map((s: any) => (
             <SaleAmountRow key={s.id} sale={s} />
           ))}
+        </TabsContent>
+
+        <TabsContent value="freight" className="space-y-3">
+          <FreightTab />
         </TabsContent>
       </Tabs>
     </div>
