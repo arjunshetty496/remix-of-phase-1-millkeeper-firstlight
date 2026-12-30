@@ -18,6 +18,9 @@ Every database change made in this project is saved here as SQL. The live databa
 14. `sql/60_freight_charges.sql` (accounts phase 3: who bears a truck's freight, the amount owed to the transporter, and the list of trucks waiting for freight; same file as `drizzle/migrations/0002_freight_charges.sql`)
 15. `sql/61_invoices.sql` (accounts phase 4: bills, their numbering, GST and ledger posting, cancelling, and the Bills page in the list of pages; same file as `drizzle/migrations/0003_invoices.sql`)
 16. `sql/62_invoice_kind_and_edits.sql` (choice of Bill of Supply or Tax Invoice, and seller/buyer details edited for one bill; same file as `drizzle/migrations/0004_invoice_kind_and_edits.sql`)
+17. `sql/63_starting_rows.sql` (the rows a new copy needs: stock totals, the settings row, the five processes and the account heads; safe to run again; same file as `drizzle/migrations/0000_starting_rows.sql`)
+
+A remixed copy of the project arrives with the tables, functions and access rules but no rows, and with only the migrations made in that copy under `drizzle/migrations/`; item 17 is what such a copy must run.
 
 The other files under `sql/` are the original project's SQL kept for reference; they are already contained in the files above and are not run again.
 

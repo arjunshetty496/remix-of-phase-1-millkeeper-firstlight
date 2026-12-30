@@ -120,6 +120,17 @@ function SaleDetail() {
           <Row k={t("Truck")} v={(s as any).truck_number || "—"} />
           <Row k={t("Loaded from")} v={(s as any).source_place_name || "—"} />
           <Row k={t("Notes")} v={(s as any).notes || "—"} />
+          {(s as any).dispatch_type === "sale" && (
+            <div className="pt-3">
+              <Link
+                to="/invoices/new"
+                search={{ saleId }}
+                className="text-sm font-medium text-primary hover:underline"
+              >
+                Make a bill for this sale →
+              </Link>
+            </div>
+          )}
         </Card>
         <Card className="p-5">
           <h3 className="text-xs font-mono uppercase tracking-wider text-muted-foreground mb-3">

@@ -44,6 +44,9 @@ import { Route as AuthenticatedUsersRouteImport } from './routes/_authenticated/
 import { Route as AuthenticatedBatchesIndexRouteImport } from './routes/_authenticated/batches.index'
 import { Route as AuthenticatedBatchesBatchIdRouteImport } from './routes/_authenticated/batches.$batchId'
 import { Route as AuthenticatedBatchesIssuedRouteImport } from './routes/_authenticated/batches.issued'
+import { Route as AuthenticatedInvoicesIndexRouteImport } from './routes/_authenticated/invoices.index'
+import { Route as AuthenticatedInvoicesInvoiceIdRouteImport } from './routes/_authenticated/invoices.$invoiceId'
+import { Route as AuthenticatedInvoicesNewRouteImport } from './routes/_authenticated/invoices.new'
 import { Route as AuthenticatedPurchaseProcIdRouteImport } from './routes/_authenticated/purchase.$procId'
 import { Route as AuthenticatedReportsIndexRouteImport } from './routes/_authenticated/reports/index'
 import { Route as AuthenticatedSaleSaleIdRouteImport } from './routes/_authenticated/sale.$saleId'
@@ -237,6 +240,24 @@ const AuthenticatedBatchesIssuedRoute =
     path: '/batches/issued',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedInvoicesIndexRoute =
+  AuthenticatedInvoicesIndexRouteImport.update({
+    id: '/invoices/',
+    path: '/invoices/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedInvoicesInvoiceIdRoute =
+  AuthenticatedInvoicesInvoiceIdRouteImport.update({
+    id: '/invoices/$invoiceId',
+    path: '/invoices/$invoiceId',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedInvoicesNewRoute =
+  AuthenticatedInvoicesNewRouteImport.update({
+    id: '/invoices/new',
+    path: '/invoices/new',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedPurchaseProcIdRoute =
   AuthenticatedPurchaseProcIdRouteImport.update({
     id: '/purchase/$procId',
@@ -306,10 +327,13 @@ export interface FileRoutesByFullPath {
   '/users': typeof AuthenticatedUsersRoute
   '/batches/$batchId': typeof AuthenticatedBatchesBatchIdRoute
   '/batches/issued': typeof AuthenticatedBatchesIssuedRoute
+  '/invoices/$invoiceId': typeof AuthenticatedInvoicesInvoiceIdRoute
+  '/invoices/new': typeof AuthenticatedInvoicesNewRoute
   '/purchase/$procId': typeof AuthenticatedPurchaseProcIdRoute
   '/sale/$saleId': typeof AuthenticatedSaleSaleIdRoute
   '/stock/$product': typeof AuthenticatedStockProductRoute
   '/batches/': typeof AuthenticatedBatchesIndexRoute
+  '/invoices/': typeof AuthenticatedInvoicesIndexRoute
   '/reports/': typeof AuthenticatedReportsIndexRoute
   '/api/public/push/check-alarms': typeof ApiPublicPushCheckAlarmsRoute
   '/api/public/push/send': typeof ApiPublicPushSendRoute
@@ -348,10 +372,13 @@ export interface FileRoutesByTo {
   '/users': typeof AuthenticatedUsersRoute
   '/batches/$batchId': typeof AuthenticatedBatchesBatchIdRoute
   '/batches/issued': typeof AuthenticatedBatchesIssuedRoute
+  '/invoices/$invoiceId': typeof AuthenticatedInvoicesInvoiceIdRoute
+  '/invoices/new': typeof AuthenticatedInvoicesNewRoute
   '/purchase/$procId': typeof AuthenticatedPurchaseProcIdRoute
   '/sale/$saleId': typeof AuthenticatedSaleSaleIdRoute
   '/stock/$product': typeof AuthenticatedStockProductRoute
   '/batches': typeof AuthenticatedBatchesIndexRoute
+  '/invoices': typeof AuthenticatedInvoicesIndexRoute
   '/reports': typeof AuthenticatedReportsIndexRoute
   '/api/public/push/check-alarms': typeof ApiPublicPushCheckAlarmsRoute
   '/api/public/push/send': typeof ApiPublicPushSendRoute
@@ -392,10 +419,13 @@ export interface FileRoutesById {
   '/_authenticated/users': typeof AuthenticatedUsersRoute
   '/_authenticated/batches/$batchId': typeof AuthenticatedBatchesBatchIdRoute
   '/_authenticated/batches/issued': typeof AuthenticatedBatchesIssuedRoute
+  '/_authenticated/invoices/$invoiceId': typeof AuthenticatedInvoicesInvoiceIdRoute
+  '/_authenticated/invoices/new': typeof AuthenticatedInvoicesNewRoute
   '/_authenticated/purchase/$procId': typeof AuthenticatedPurchaseProcIdRoute
   '/_authenticated/sale/$saleId': typeof AuthenticatedSaleSaleIdRoute
   '/_authenticated/stock/$product': typeof AuthenticatedStockProductRoute
   '/_authenticated/batches/': typeof AuthenticatedBatchesIndexRoute
+  '/_authenticated/invoices/': typeof AuthenticatedInvoicesIndexRoute
   '/_authenticated/reports/': typeof AuthenticatedReportsIndexRoute
   '/api/public/push/check-alarms': typeof ApiPublicPushCheckAlarmsRoute
   '/api/public/push/send': typeof ApiPublicPushSendRoute
@@ -436,10 +466,13 @@ export interface FileRouteTypes {
     | '/users'
     | '/batches/$batchId'
     | '/batches/issued'
+    | '/invoices/$invoiceId'
+    | '/invoices/new'
     | '/purchase/$procId'
     | '/sale/$saleId'
     | '/stock/$product'
     | '/batches/'
+    | '/invoices/'
     | '/reports/'
     | '/api/public/push/check-alarms'
     | '/api/public/push/send'
@@ -478,10 +511,13 @@ export interface FileRouteTypes {
     | '/users'
     | '/batches/$batchId'
     | '/batches/issued'
+    | '/invoices/$invoiceId'
+    | '/invoices/new'
     | '/purchase/$procId'
     | '/sale/$saleId'
     | '/stock/$product'
     | '/batches'
+    | '/invoices'
     | '/reports'
     | '/api/public/push/check-alarms'
     | '/api/public/push/send'
@@ -521,10 +557,13 @@ export interface FileRouteTypes {
     | '/_authenticated/users'
     | '/_authenticated/batches/$batchId'
     | '/_authenticated/batches/issued'
+    | '/_authenticated/invoices/$invoiceId'
+    | '/_authenticated/invoices/new'
     | '/_authenticated/purchase/$procId'
     | '/_authenticated/sale/$saleId'
     | '/_authenticated/stock/$product'
     | '/_authenticated/batches/'
+    | '/_authenticated/invoices/'
     | '/_authenticated/reports/'
     | '/api/public/push/check-alarms'
     | '/api/public/push/send'
@@ -785,6 +824,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedBatchesIssuedRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/invoices/': {
+      id: '/_authenticated/invoices/'
+      path: '/invoices'
+      fullPath: '/invoices/'
+      preLoaderRoute: typeof AuthenticatedInvoicesIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/invoices/$invoiceId': {
+      id: '/_authenticated/invoices/$invoiceId'
+      path: '/invoices/$invoiceId'
+      fullPath: '/invoices/$invoiceId'
+      preLoaderRoute: typeof AuthenticatedInvoicesInvoiceIdRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/invoices/new': {
+      id: '/_authenticated/invoices/new'
+      path: '/invoices/new'
+      fullPath: '/invoices/new'
+      preLoaderRoute: typeof AuthenticatedInvoicesNewRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/purchase/$procId': {
       id: '/_authenticated/purchase/$procId'
       path: '/purchase/$procId'
@@ -862,10 +922,13 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedUsersRoute: typeof AuthenticatedUsersRoute
   AuthenticatedBatchesBatchIdRoute: typeof AuthenticatedBatchesBatchIdRoute
   AuthenticatedBatchesIssuedRoute: typeof AuthenticatedBatchesIssuedRoute
+  AuthenticatedInvoicesInvoiceIdRoute: typeof AuthenticatedInvoicesInvoiceIdRoute
+  AuthenticatedInvoicesNewRoute: typeof AuthenticatedInvoicesNewRoute
   AuthenticatedPurchaseProcIdRoute: typeof AuthenticatedPurchaseProcIdRoute
   AuthenticatedSaleSaleIdRoute: typeof AuthenticatedSaleSaleIdRoute
   AuthenticatedStockProductRoute: typeof AuthenticatedStockProductRoute
   AuthenticatedBatchesIndexRoute: typeof AuthenticatedBatchesIndexRoute
+  AuthenticatedInvoicesIndexRoute: typeof AuthenticatedInvoicesIndexRoute
   AuthenticatedReportsIndexRoute: typeof AuthenticatedReportsIndexRoute
 }
 
@@ -901,10 +964,13 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedUsersRoute: AuthenticatedUsersRoute,
   AuthenticatedBatchesBatchIdRoute: AuthenticatedBatchesBatchIdRoute,
   AuthenticatedBatchesIssuedRoute: AuthenticatedBatchesIssuedRoute,
+  AuthenticatedInvoicesInvoiceIdRoute: AuthenticatedInvoicesInvoiceIdRoute,
+  AuthenticatedInvoicesNewRoute: AuthenticatedInvoicesNewRoute,
   AuthenticatedPurchaseProcIdRoute: AuthenticatedPurchaseProcIdRoute,
   AuthenticatedSaleSaleIdRoute: AuthenticatedSaleSaleIdRoute,
   AuthenticatedStockProductRoute: AuthenticatedStockProductRoute,
   AuthenticatedBatchesIndexRoute: AuthenticatedBatchesIndexRoute,
+  AuthenticatedInvoicesIndexRoute: AuthenticatedInvoicesIndexRoute,
   AuthenticatedReportsIndexRoute: AuthenticatedReportsIndexRoute,
 }
 
