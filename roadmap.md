@@ -226,5 +226,7 @@ Decisions: start fresh with opening balances; old finance records stay as refere
 - [x] Phase 4 — Bill of Supply / Tax Invoice: Bills list, new-bill form (type choice; seller, buyer and consignee editable for that bill), bill page with Print / Save as PDF, WhatsApp and Cancel, a link from a sale. Database rules tried in an undone run.
   - [ ] Not clicked through signed in (no account exists yet). The sample photo was not available to compare the printed layout against; it follows the earlier description.
   - WhatsApp sends a text message with the bill number and total, not the PDF file.
-- [ ] Phase 5 — Books: party ledgers and statements, Daybook, contra, party-to-party settlements, debit/credit notes, legacy records view; Cashbook and Bankbook are replaced then.
-- [ ] Phase 6 — Reports: Trial Balance, Profit & Loss, ageing, GSTR-1/HSN, e-Way Bill JSON, Tally export.
+- [x] Phase 5 — Books: `/books` with Ledgers and statements, Daybook, Other entries (transfer between accounts, party pays party, debit and credit notes, purchase bills, expenses; Owner or accountant only, cancellable with a reason) and Old records; Cashbook and Bankbook links go to Books (`sql/64_books_and_reports.sql`). Database rules tried in an undone run.
+- [x] Phase 6 — Reports: `/reports/accounts` (needs the Books page) with Trial Balance, Profit & Loss, Outstanding by age, GSTR-1 / HSN working with CSV sheets, Tally export (ledgers file, entries file); e-Way Bill file on a bill. Tests: `src/test/books.test.ts`.
+  - [ ] Not clicked through signed in (no account exists in this copy). The Tally and e-Way Bill files were not tried against Tally or the portal.
+  - Profit & Loss counts only the new books and does not value stock; the GST working is not filed from the app.

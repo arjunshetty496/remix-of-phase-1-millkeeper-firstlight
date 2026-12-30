@@ -14,6 +14,8 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/db";
+import { canConfirmEntries } from "@/lib/accounts";
+import { useRoles, useSession } from "@/lib/auth";
 import { useLanguage } from "@/lib/language";
 
 function toCSV(rows: any[]) {
@@ -43,6 +45,8 @@ function downloadCSV(filename: string, rows: any[]) {
 
 function ReportsContent() {
   const { t } = useLanguage();
+  const { user } = useSession();
+  const roles = useRoles(user).data;
   const [intakes, setIntakes] = useState<any[]>([]);
   const [batches, setBatches] = useState<any[]>([]);
   const [production, setProduction] = useState<any[]>([]);
@@ -148,6 +152,20 @@ function ReportsContent() {
         title={t("Reports")}
         description={t("Operational & financial exportable reports (CSV/Excel-compatible).")}
       />
+      {canConfirmEntries(roles) && (
+        <Card className="mb-4">
+          <CardHeader>
+            <CardTitle className="text-base">
+              <Link to="/reports/accounts" className="text-primary hover:underline">
+                {t("Accounts reports")} →
+              </Link>
+            </CardTitle>
+            <CardDescription>
+              {t("Trial Balance, Profit & Loss, Outstanding, GSTR-1 / HSN and Tally export")}
+            </CardDescription>
+          </CardHeader>
+        </Card>
+      )}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         {cards.map((c) => {
           const rows = c.rows ?? [];

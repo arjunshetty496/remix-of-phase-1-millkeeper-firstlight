@@ -442,3 +442,30 @@ export function tallyVouchersXml(vouchers: TallyVoucher[]): string {
       .join("\n"),
   );
 }
+
+/**
+ * The ledgers for Tally's masters file. Tally keeps one ledger per name, so two of ours with
+ * the same name (a party and an account, say) become one with their opening balances added.
+ */
+export function tallyLedgerList(
+  ledgers: Array<{ kind: TrialRow["kind"]; id: string; name: string; group: string; key?: string }>,
+  openings: TrialRow[],
+): TallyLedger[] {
+  const opening = new Map(openings.map((row) => [`${row.kind}:${row.id}`, row.balance]));
+  const byName = new Map<string, TallyLedger>();
+  for (const ledger of ledgers) {
+    const name = ledger.name.trim();
+    if (!name) continue;
+    const amount = opening.get(`${ledger.kind}:${ledger.id}`) ?? 0;
+    const found = byName.get(name.toLowerCase());
+    if (found) found.opening = round2(found.opening + amount);
+    else {
+      byName.set(name.toLowerCase(), {
+        name,
+        parent: tallyGroup(ledger, ledger.key ?? ""),
+        opening: round2(amount),
+      });
+    }
+  }
+  return [...byName.values()];
+}

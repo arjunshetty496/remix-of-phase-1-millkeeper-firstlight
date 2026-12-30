@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { BookEntries } from "@/components/books/book-entries";
 import { DaybookView } from "@/components/books/daybook-view";
 import { LedgerStatement } from "@/components/books/ledger-statement";
@@ -57,6 +57,12 @@ function BooksPage() {
           title="Books"
           description="Statements of parties and accounts, the Daybook, and entries such as transfers between accounts, party-to-party settlements and notes."
         />
+        <Link
+          to="/reports/accounts"
+          className="mb-4 inline-block text-sm text-primary hover:underline"
+        >
+          Trial Balance, Profit &amp; Loss, Outstanding, GST and Tally export →
+        </Link>
       </div>
       <Tabs value={tab} onValueChange={(value) => set({ tab: value })}>
         <TabsList className="print-hide mb-4 h-auto flex-wrap justify-start">

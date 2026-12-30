@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { MessageCircle, Printer } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { EwayBillCard } from "@/components/eway-bill-card";
 import { InvoicePaper } from "@/components/invoice-paper";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -124,6 +125,12 @@ function BillPage() {
           <InvoicePaper bill={data} />
         </div>
       </div>
+
+      {!data.cancelled && (
+        <div className="print-hide">
+          <EwayBillCard bill={data} />
+        </div>
+      )}
 
       {!data.cancelled && canConfirmEntries(roles) && (
         <div className="print-hide">
