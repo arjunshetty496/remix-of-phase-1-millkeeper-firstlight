@@ -141,6 +141,14 @@ const eway: EwayInput = {
     pinCode: "500001",
     stateCode: "36",
   },
+  deliverTo: {
+    name: "Buyer",
+    gstin: "",
+    address: "Street",
+    place: "Hyderabad",
+    pinCode: "500001",
+    stateCode: "36",
+  },
   items: [
     { description: "Rice", hsn: "1006", unit: "Qtl", quantity: 250, gstRate: 5, amount: 1267000 },
   ],
@@ -166,7 +174,7 @@ describe("e-Way Bill file", () => {
       ...eway,
       distanceKm: 0,
       vehicleNo: "",
-      buyer: { ...eway.buyer, pinCode: "5000" },
+      deliverTo: { ...eway.deliverTo, pinCode: "5000" },
     });
     expect(problems).toHaveLength(3);
   });
@@ -183,6 +191,39 @@ describe("e-Way Bill file", () => {
       cgstRate: 0,
       qtyUnit: "QTL",
     });
+    expect(entry["transType"]).toBe(1);
+  });
+  it("keeps the buyer's state and the delivery state apart when goods go to someone else", () => {
+    const file = ewayBillJson({
+      ...eway,
+      deliverTo: {
+        name: "Depot",
+        gstin: "",
+        address: "Dock 4",
+        place: "Chennai",
+        pinCode: "600001",
+        stateCode: "33",
+      },
+    }) as { billLists: Array<Record<string, unknown>> };
+    expect(file.billLists[0]).toMatchObject({
+      transType: 2,
+      toTrdName: "Buyer",
+      toStateCode: 36,
+      actualToStateCode: 33,
+      toPincode: 600001,
+      toPlace: "Chennai",
+      toAddr1: "Dock 4",
+    });
+  });
+  it("takes the main HSN code from the item worth the most", () => {
+    const file = ewayBillJson({
+      ...eway,
+      items: [
+        { ...eway.items[0]!, hsn: "2302", amount: 5000 },
+        { ...eway.items[0]!, hsn: "1006", amount: 90000 },
+      ],
+    }) as { billLists: Array<Record<string, unknown>> };
+    expect(file.billLists[0]!["mainHsnCode"]).toBe(1006);
   });
 });
 

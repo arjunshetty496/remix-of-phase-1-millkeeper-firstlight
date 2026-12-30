@@ -235,3 +235,17 @@ export function whatsappBillLink(input: {
   const text = `${INVOICE_KIND_LABEL[input.kind]} ${input.number} dated ${input.date} from ${input.seller}. Amount: Rs. ${input.total.toLocaleString("en-IN")}.`;
   return `https://wa.me/${to}?text=${encodeURIComponent(text)}`;
 }
+
+/** The bill's quantities added up unit by unit, so quintals and bags are never summed together. */
+export function quantityByUnit(
+  items: Array<{ quantity: number; unit?: string | null }>,
+): Array<{ unit: string; quantity: number }> {
+  const totals = new Map<string, { unit: string; quantity: number }>();
+  for (const item of items) {
+    const unit = item.unit?.trim() || "Qtl";
+    const row = totals.get(unit.toLowerCase()) ?? { unit, quantity: 0 };
+    row.quantity = Math.round((row.quantity + item.quantity) * 1000) / 1000;
+    totals.set(unit.toLowerCase(), row);
+  }
+  return [...totals.values()];
+}

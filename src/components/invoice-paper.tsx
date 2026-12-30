@@ -3,6 +3,7 @@ import {
   INVOICE_KIND_LABEL,
   amountInWords,
   hsnSummary,
+  quantityByUnit,
   splitHsnTax,
   type InvoiceDetailKey,
   type InvoiceKind,
@@ -100,8 +101,7 @@ export function InvoicePaper({ bill }: { bill: BillData }) {
   const tax = bill.cgst + bill.sgst + bill.igst;
   const split = bill.igst === 0;
   const totalBags = bill.items.reduce((sum, item) => sum + (item.bags ?? 0), 0);
-  const totalQuantity = bill.items.reduce((sum, item) => sum + item.quantity, 0);
-  const unit = bill.items[0]?.unit || "Qtl";
+  const quantities = quantityByUnit(bill.items);
   const summary = hsnSummary(bill.items.map((item) => ({ ...item, hsn: item.hsn ?? "" })));
   const halves = splitHsnTax(summary);
   const d = bill.details;
@@ -240,7 +240,11 @@ export function InvoicePaper({ bill }: { bill: BillData }) {
             {taxed && <td />}
             <td className="num strong">{totalBags ? `${totalBags} Bags` : ""}</td>
             <td className="num strong">
-              {quantity(totalQuantity)} {unit}
+              {quantities.map((total) => (
+                <div key={total.unit}>
+                  {quantity(total.quantity)} {total.unit}
+                </div>
+              ))}
             </td>
             <td />
             <td />

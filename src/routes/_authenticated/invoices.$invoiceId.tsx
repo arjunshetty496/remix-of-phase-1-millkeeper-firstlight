@@ -129,7 +129,7 @@ function BillPage() {
 
       {!data.cancelled && (
         <div className="print-hide">
-          <EwayBillCard bill={data} />
+          <EwayBillCard key={invoiceId} bill={data} />
         </div>
       )}
 

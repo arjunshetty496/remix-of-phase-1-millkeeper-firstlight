@@ -82,12 +82,18 @@ const groups: Group[] = [
     label: "Finance",
     items: [
       { title: "Pending Amounts", to: "/pending-amounts", icon: BellRing },
-      { title: "Batch Payments", to: "/accountant-batches", icon: IndianRupee },
-      { title: "Expenses", to: "/expenses", icon: Receipt },
       { title: "Collections and Payments", to: "/collections", icon: IndianRupee },
       { title: "Accounts & Ledgers", to: "/accounts", icon: Landmark },
       { title: "Bills", to: "/invoices", icon: Receipt },
       { title: "Books", to: "/books", icon: Wallet },
+    ],
+  },
+  {
+    // Kept for looking back and for whoever still uses them; they do not reach the new books.
+    label: "Old screens",
+    items: [
+      { title: "Batch Payments", to: "/accountant-batches", icon: IndianRupee },
+      { title: "Expenses", to: "/expenses", icon: Receipt },
       { title: "Loans", to: "/loans", icon: IndianRupee },
     ],
   },

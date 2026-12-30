@@ -5,6 +5,7 @@ import {
   modeForAccount,
   balanceSide,
   entryNeedsApproval,
+  isPincode,
   normalizeGstin,
   signedOpening,
   stateFromGstin,
@@ -120,5 +121,14 @@ describe("collections and payments", () => {
     expect(modeForAccount("collector")).toBe("cash");
     expect(modeForAccount("bank")).toBe("bank");
     expect(modeForAccount("upi")).toBe("upi");
+  });
+});
+
+describe("PIN code in the business profile", () => {
+  it("is six digits and does not start with 0", () => {
+    expect(isPincode("522001")).toBe(true);
+    for (const wrong of ["", "52200", "5220011", "022001", "52200A"]) {
+      expect(isPincode(wrong)).toBe(false);
+    }
   });
 });

@@ -307,11 +307,10 @@ function NewBillPage() {
       pan: "",
       state_code: party.state_code ?? "",
       phone: party.phone ?? "",
-      fssai_number: "",
+      fssai_number: party.fssai_number ?? "",
     });
-    if (party.shipping_address && party.shipping_address !== party.billing_address) {
-      setSameConsignee(false);
-    }
+    // Set both ways, so an earlier buyer's delivery address is not left behind.
+    setSameConsignee(!party.shipping_address || party.shipping_address === party.billing_address);
   };
 
   // A bill started from a sale takes its buyer, goods and truck once.

@@ -4,6 +4,7 @@ import { useLanguage } from "@/lib/language";
 import { useState, useEffect } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/lib/db";
+import { OldScreenNotice } from "@/components/old-screen-notice";
 import { PageHeader } from "@/components/page-header";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -37,18 +38,18 @@ const EXPENSE_CATS = [
   "labour",
   "diesel",
   "electricity",
-  "repairs",
+  "maintenance",
   "transport",
-  "packing",
+  "packaging",
   "miscellaneous",
 ] as const;
 const EXPENSE_CAT_LABEL: Record<string, string> = {
   labour: "Labour",
   diesel: "Diesel",
   electricity: "Electricity",
-  repairs: "Repairs",
+  maintenance: "Repairs",
   transport: "Transport",
-  packing: "Packing",
+  packaging: "Packing",
   miscellaneous: "Miscellaneous",
 };
 
@@ -129,6 +130,7 @@ function Expenses() {
         title={t("Expenses")}
         description={t("Track daily operating expenses by category and payment mode.")}
       />
+      <OldScreenNotice instead="Record new expenses in Books, under Other entries." />
       <div className="grid lg:grid-cols-3 gap-6">
         <Card className="lg:col-span-2 p-6">
           <form

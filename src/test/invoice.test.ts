@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { amountInWords, computeInvoice, hsnSummary, splitHsnTax } from "@/lib/invoice";
+import {
+  amountInWords,
+  computeInvoice,
+  hsnSummary,
+  quantityByUnit,
+  splitHsnTax,
+} from "@/lib/invoice";
 import { getDefaultTabsForRole, getRequiredTabsForRoute } from "@/lib/tab-access";
 
 const rice = {
@@ -122,5 +128,21 @@ describe("Central and State tax in the HSN table", () => {
     parts.forEach((part, index) =>
       expect(part.central + part.state).toBeCloseTo(rows[index]?.tax ?? 0, 5),
     );
+  });
+});
+
+describe("the Total row of a bill", () => {
+  it("adds each unit on its own", () => {
+    expect(
+      quantityByUnit([
+        { quantity: 10.5, unit: "Qtl" },
+        { quantity: 40, unit: "Bag" },
+        { quantity: 2.25, unit: "qtl" },
+        { quantity: 1 },
+      ]),
+    ).toEqual([
+      { unit: "Qtl", quantity: 13.75 },
+      { unit: "Bag", quantity: 40 },
+    ]);
   });
 });

@@ -160,3 +160,6 @@ export function proofExtension(file: { name: string; type: string }): string {
   const ending = /\.([a-z0-9]{1,5})$/i.exec(file.name)?.[1];
   return ending ? ending.toLowerCase() : "jpg";
 }
+
+/** An Indian PIN code: six digits, not starting with 0. */
+export const isPincode = (value: string) => /^[1-9]\d{5}$/.test(value);

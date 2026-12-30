@@ -4,6 +4,7 @@ import { useLanguage } from "@/lib/language";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/lib/db";
+import { OldScreenNotice } from "@/components/old-screen-notice";
 import { PageHeader } from "@/components/page-header";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -144,6 +145,7 @@ function Page() {
           "Record payments made to suppliers and received from customers, batch-wise. Pulls in details entered by procurement and sales.",
         )}
       />
+      <OldScreenNotice instead="Record new payments in Collections and Payments." />
       <Tabs defaultValue="payable">
         <TabsList>
           <TabsTrigger value="payable">

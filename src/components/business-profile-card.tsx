@@ -19,6 +19,7 @@ import { useLanguage } from "@/lib/language";
 import {
   APPROVAL_RULES,
   APPROVAL_RULE_LABEL,
+  isPincode,
   normalizeGstin,
   normalizePan,
   stateFromGstin,
@@ -123,13 +124,15 @@ export function BusinessProfileCard() {
       if (!Number.isInteger(nextNumber) || nextNumber < 1) {
         throw new Error(t("Next invoice number must be 1 or more"));
       }
+      const pincode = form.business_pincode.replace(/\s/g, "");
+      if (pincode && !isPincode(pincode)) throw new Error(t("PIN code must be 6 digits"));
       const state = stateByCode(form.business_state_code);
       const text = (value: string) => value.trim() || null;
       await saveSettings({
         business_name: text(form.business_name),
         business_address: text(form.business_address),
         business_place: text(form.business_place),
-        business_pincode: text(form.business_pincode),
+        business_pincode: text(pincode),
         business_gstin: normalizeGstin(form.business_gstin),
         business_pan: normalizePan(form.business_pan),
         business_state_name: state?.name ?? null,

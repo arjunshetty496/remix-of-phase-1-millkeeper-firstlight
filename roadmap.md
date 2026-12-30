@@ -239,3 +239,21 @@ Decisions: start fresh with opening balances; old finance records stay as refere
 - [x] Cancelling an Intake truck or deleting a sale cancels the freight entered for it (tried in a database run that was undone: owed 2200, then 700, then 0).
 - [x] Party and truck-owner pickers read every party, not only the first 1,000. Settings has the mill's town and PIN code, which fill the e-Way Bill card. A proof photo of an entry that failed to save is removed.
 - [ ] Still not clicked through signed in (no account exists in this copy). Telugu and Hindi wording for the accounts screens is still to do.
+
+## Fixes after the deep check (30 Dec 2026)
+
+- [x] Confirmed collections and payments can be cancelled with a reason; an account's opening balance counts from its opening date (`sql/66_books_fixes.sql`; tried in a database run that was undone).
+- [x] Every waiting entry is listed; an account's ledger shows every line; Daybook opens future dates; From after To is explained; Other entries need their picks before saving; every transporter balance is listed.
+- [x] e-Way Bill file keeps buyer and delivery place apart, takes the main HSN code from the item worth the most and starts empty for each bill. New Bill keeps the consignee's FSSAI number and resets the consignee with the buyer. The bill's Total row adds each unit on its own. A sale that has a bill links to it. PIN code must be 6 digits.
+- [x] Batch Payments, Expenses and Loans stay under "Old screens" with a warning (the user's choice).
+- [x] Repairs and Packing can be saved on a party and an expense.
+- [x] Starting lists added again to this copy. Screens clicked through in a browser with made-up data, not with real entries.
+- [ ] Deferred by the user: any staff account can call `post_ledger_voucher` directly.
+- [ ] Telugu and Hindi wording for the accounts screens.
+
+## Asked on 30 Dec 2026 (after the fix round)
+
+- [x] Mill set-up reviewed: its money figures go to the old records, and paddy entered as stock and as a batch counts twice.
+- [x] Party creation compared with Trader-Software (the linked repo has only set-up files; read from grain-deal-ledger, which its README names).
+- [ ] Rebuild the mill set-up window (user chose "Rebuild it"): accounts, parties, stock, business details and a start date, all into the new books; no batches. Dashboard money cards read the new books.
+- [ ] Add party details from Trader-Software — waits on the user's answer.

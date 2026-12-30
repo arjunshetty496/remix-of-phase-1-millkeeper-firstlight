@@ -1,5 +1,6 @@
 // Files made from the books: CSV sheets, the GSTR-1 working, the e-Way Bill JSON and the
 // Tally import files. All of it is worked out here from rows already read; nothing is sent anywhere.
+import { isPincode } from "./accounts";
 import type { TrialRow } from "./books";
 
 const round2 = (value: number) => Math.round((value + Number.EPSILON) * 100) / 100;
@@ -103,7 +104,9 @@ export function gstr1(bills: GstBill[]): Gstr1 {
   };
   const b2c = new Map<string, Gstr1["b2c"][number]>();
   const hsn = new Map<string, Gstr1["hsn"][number]>();
-  const sorted = [...bills].sort((a, b) => a.number.localeCompare(b.number, "en", { numeric: true }));
+  const sorted = [...bills].sort((a, b) =>
+    a.number.localeCompare(b.number, "en", { numeric: true }),
+  );
   out.documents.first = sorted[0]?.number ?? "";
   out.documents.last = sorted[sorted.length - 1]?.number ?? "";
 
@@ -205,7 +208,10 @@ export type EwayInput = {
   /** YYYY-MM-DD */
   date: string;
   seller: EwayParty;
+  /** Who is billed. */
   buyer: EwayParty;
+  /** Where the goods go: the consignee when the bill names one, otherwise the buyer. */
+  deliverTo: EwayParty;
   items: Array<{
     description: string;
     hsn: string;
@@ -229,15 +235,30 @@ export type EwayInput = {
 
 const EWAY_UNITS: Record<string, string> = { qtl: "QTL", kg: "KGS", ton: "TON", bag: "BAG" };
 
+/** Goods billed to one party or address and delivered to another ("Bill To - Ship To"). */
+function isSeparateDelivery({ buyer, deliverTo }: EwayInput): boolean {
+  const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+  return !(
+    same(buyer.name, deliverTo.name) &&
+    same(buyer.address, deliverTo.address) &&
+    buyer.stateCode === deliverTo.stateCode
+  );
+}
+
 /** What still has to be filled in before the e-Way Bill portal will take the file. */
 export function ewayBillProblems(input: EwayInput): string[] {
   const problems: string[] = [];
-  const pin = (value: string) => /^[1-9]\d{5}$/.test(value);
   if (!input.seller.gstin) problems.push("Your GSTIN is missing (Settings, Business profile).");
-  if (!pin(input.seller.pinCode)) problems.push("Enter your 6-digit PIN code.");
-  if (!pin(input.buyer.pinCode)) problems.push("Enter the buyer's 6-digit PIN code.");
+  if (!isPincode(input.seller.pinCode)) problems.push("Enter your 6-digit PIN code.");
+  if (!isPincode(input.deliverTo.pinCode)) {
+    problems.push("Enter the 6-digit PIN code of the delivery place.");
+  }
   if (!/^\d{2}$/.test(input.seller.stateCode)) problems.push("Your state is missing on the bill.");
-  if (!/^\d{2}$/.test(input.buyer.stateCode)) problems.push("The buyer's state is missing on the bill.");
+  if (!/^\d{2}$/.test(input.buyer.stateCode))
+    problems.push("The buyer's state is missing on the bill.");
+  if (isSeparateDelivery(input) && !/^\d{2}$/.test(input.deliverTo.stateCode)) {
+    problems.push("The consignee's state is missing on the bill.");
+  }
   if (!(input.distanceKm > 0)) problems.push("Enter the distance in km.");
   if (!input.vehicleNo.trim() && !input.transporterId.trim()) {
     problems.push("Enter the vehicle number or the transporter's GSTIN.");
@@ -254,6 +275,12 @@ export function ewayBillJson(input: EwayInput): Record<string, unknown> {
   const interState = input.igst > 0;
   const sellerState = Number(input.seller.stateCode) || 0;
   const buyerState = Number(input.buyer.stateCode) || 0;
+  const separateDelivery = isSeparateDelivery(input);
+  // The portal's main HSN code is that of the goods worth the most on the bill.
+  const mainItem = input.items.reduce<EwayInput["items"][number] | undefined>(
+    (top, item) => (top && top.amount >= item.amount ? top : item),
+    undefined,
+  );
   return {
     version: "1.0.0621",
     billLists: [
@@ -265,7 +292,8 @@ export function ewayBillJson(input: EwayInput): Record<string, unknown> {
         docType: taxed ? "INV" : "BIL",
         docNo: input.number,
         docDate,
-        transType: 1,
+        // 1 = Regular, 2 = Bill To - Ship To
+        transType: separateDelivery ? 2 : 1,
         fromGstin: input.seller.gstin,
         fromTrdName: input.seller.name,
         fromAddr1: input.seller.address.slice(0, 120),
@@ -276,12 +304,12 @@ export function ewayBillJson(input: EwayInput): Record<string, unknown> {
         actualFromStateCode: sellerState,
         toGstin: input.buyer.gstin || "URP",
         toTrdName: input.buyer.name,
-        toAddr1: input.buyer.address.slice(0, 120),
+        toAddr1: input.deliverTo.address.slice(0, 120),
         toAddr2: "",
-        toPlace: input.buyer.place,
-        toPincode: Number(input.buyer.pinCode) || 0,
+        toPlace: input.deliverTo.place,
+        toPincode: Number(input.deliverTo.pinCode) || 0,
         toStateCode: buyerState,
-        actualToStateCode: buyerState,
+        actualToStateCode: Number(input.deliverTo.stateCode) || 0,
         totalValue: round2(input.taxable),
         cgstValue: round2(input.cgst),
         sgstValue: round2(input.sgst),
@@ -298,7 +326,7 @@ export function ewayBillJson(input: EwayInput): Record<string, unknown> {
         transDocDate: input.transportDocNo ? docDate : "",
         vehicleNo: input.vehicleNo.replace(/[^0-9a-z]/gi, "").toUpperCase(),
         vehicleType: "R",
-        mainHsnCode: Number(input.items[0]?.hsn) || 0,
+        mainHsnCode: Number(mainItem?.hsn) || 0,
         itemList: input.items.map((item, index) => {
           const rate = taxed ? item.gstRate : 0;
           return {

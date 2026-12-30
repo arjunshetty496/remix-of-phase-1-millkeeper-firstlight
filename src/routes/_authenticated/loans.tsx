@@ -4,6 +4,7 @@ import { useLanguage } from "@/lib/language";
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/lib/db";
+import { OldScreenNotice } from "@/components/old-screen-notice";
 import { PageHeader } from "@/components/page-header";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -454,6 +455,7 @@ function Loans() {
         title={t("Loans")}
         description={t("Record borrowed or lent loans with interest rate and payment mode.")}
       />
+      <OldScreenNotice />
       <div className="mb-4">
         <div className="grid grid-cols-3 gap-3">
           <Card className="p-3 text-center">

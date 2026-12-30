@@ -18,7 +18,7 @@ const FIELDS = [
   { key: "distanceKm", label: "Distance (km)", mode: "numeric" },
   { key: "sellerPin", label: "Your PIN code", mode: "numeric" },
   { key: "sellerPlace", label: "Dispatched from (place)", mode: "text" },
-  { key: "buyerPin", label: "Buyer's PIN code", mode: "numeric" },
+  { key: "buyerPin", label: "Delivery PIN code", mode: "numeric" },
   { key: "buyerPlace", label: "Delivered to (place)", mode: "text" },
   { key: "vehicleNo", label: "Vehicle number", mode: "text" },
   { key: "transporterName", label: "Transporter name", mode: "text" },
@@ -80,10 +80,18 @@ export function EwayBillCard({ bill }: { bill: BillData }) {
     buyer: {
       name: bill.buyer.name ?? "",
       gstin: bill.buyer.gstin ?? "",
+      address: bill.buyer.address ?? "",
+      place: "",
+      pinCode: "",
+      stateCode: bill.buyer.state_code ?? "",
+    },
+    deliverTo: {
+      name: receiver.name ?? "",
+      gstin: receiver.gstin ?? "",
       address: receiver.address ?? "",
       place: values.buyerPlace.trim(),
       pinCode: values.buyerPin.trim(),
-      stateCode: receiver.state_code ?? bill.buyer.state_code ?? "",
+      stateCode: receiver.state_code ?? "",
     },
     items: bill.items.map((item) => ({
       description: item.description,

@@ -39,6 +39,20 @@ function SaleDetail() {
       ),
   });
 
+  const bill = useQuery({
+    queryKey: ["invoices", "for-sale", saleId],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("invoices")
+        .select("id, invoice_number")
+        .eq("sale_id", saleId)
+        .eq("status", "issued")
+        .limit(1);
+      if (error) throw error;
+      return (data?.[0] ?? null) as { id: string; invoice_number: string } | null;
+    },
+  });
+
   if (isLoading)
     return (
       <div className="max-w-3xl mx-auto p-6 text-sm text-muted-foreground">{t("Loading…")}</div>
@@ -122,13 +136,29 @@ function SaleDetail() {
           <Row k={t("Notes")} v={(s as any).notes || "—"} />
           {(s as any).dispatch_type === "sale" && (
             <div className="pt-3">
-              <Link
-                to="/invoices/new"
-                search={{ saleId }}
-                className="text-sm font-medium text-primary hover:underline"
-              >
-                Make a bill for this sale →
-              </Link>
+              {bill.isError && (
+                <p className="text-sm text-destructive">
+                  Could not check whether this sale has a bill. Reload the page.
+                </p>
+              )}
+              {bill.isSuccess && bill.data && (
+                <Link
+                  to="/invoices/$invoiceId"
+                  params={{ invoiceId: bill.data.id }}
+                  className="text-sm font-medium text-primary hover:underline"
+                >
+                  Open bill {bill.data.invoice_number} →
+                </Link>
+              )}
+              {bill.isSuccess && !bill.data && (
+                <Link
+                  to="/invoices/new"
+                  search={{ saleId }}
+                  className="text-sm font-medium text-primary hover:underline"
+                >
+                  Make a bill for this sale →
+                </Link>
+              )}
             </div>
           )}
         </Card>

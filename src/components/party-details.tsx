@@ -104,18 +104,18 @@ const EXPENSE_CATS = [
   "labour",
   "diesel",
   "electricity",
-  "repairs",
+  "maintenance",
   "transport",
-  "packing",
+  "packaging",
   "miscellaneous",
 ] as const;
 const EXPENSE_CAT_LABEL: Record<string, string> = {
   labour: "Labour",
   diesel: "Diesel",
   electricity: "Electricity",
-  repairs: "Repairs",
+  maintenance: "Repairs",
   transport: "Transport",
-  packing: "Packing",
+  packaging: "Packing",
   miscellaneous: "Miscellaneous",
 };
 
