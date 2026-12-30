@@ -16,6 +16,8 @@ Every database change made in this project is saved here as SQL. The live databa
 12. `sql/58_accounts_foundation.sql` (accounts phase 1: business profile, approval rule, party billing details, own accounts, the double-entry ledger and the Accounts page; same file as `drizzle/migrations/0000_accounts_foundation.sql`)
 13. `sql/59_collections_and_payments.sql` (accounts phase 2: recording money received from or paid to a party, and confirming, rejecting or cancelling entries that wait for approval; same file as `drizzle/migrations/0001_collections_and_payments.sql`)
 14. `sql/60_freight_charges.sql` (accounts phase 3: who bears a truck's freight, the amount owed to the transporter, and the list of trucks waiting for freight; same file as `drizzle/migrations/0002_freight_charges.sql`)
+15. `sql/61_invoices.sql` (accounts phase 4: bills, their numbering, GST and ledger posting, cancelling, and the Bills page in the list of pages; same file as `drizzle/migrations/0003_invoices.sql`)
+16. `sql/62_invoice_kind_and_edits.sql` (choice of Bill of Supply or Tax Invoice, and seller/buyer details edited for one bill; same file as `drizzle/migrations/0004_invoice_kind_and_edits.sql`)
 
 The other files under `sql/` are the original project's SQL kept for reference; they are already contained in the files above and are not run again.
 

@@ -101,7 +101,7 @@ export function InvoicePaper({ bill }: { bill: BillData }) {
   const totalBags = bill.items.reduce((sum, item) => sum + (item.bags ?? 0), 0);
   const totalQuantity = bill.items.reduce((sum, item) => sum + item.quantity, 0);
   const unit = bill.items[0]?.unit || "Qtl";
-  const summary = hsnSummary(bill.items);
+  const summary = hsnSummary(bill.items.map((item) => ({ ...item, hsn: item.hsn ?? "" })));
   const d = bill.details;
 
   return (

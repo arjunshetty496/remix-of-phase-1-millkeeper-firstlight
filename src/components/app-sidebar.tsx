@@ -86,7 +86,6 @@ const groups: Group[] = [
       { title: "Expenses", to: "/expenses", icon: Receipt },
       { title: "Collections and Payments", to: "/collections", icon: IndianRupee },
       { title: "Accounts & Ledgers", to: "/accounts", icon: Landmark },
-      { title: "Bills", to: "/invoices", icon: Receipt },
       { title: "Cashbook", to: "/cashbook", icon: Wallet },
       { title: "Bankbook", to: "/bankbook", icon: Landmark },
       { title: "Loans", to: "/loans", icon: IndianRupee },

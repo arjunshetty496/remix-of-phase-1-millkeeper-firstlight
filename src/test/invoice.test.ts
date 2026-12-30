@@ -94,7 +94,7 @@ describe("who gets the Bills page", () => {
     expect(getDefaultTabsForRole("owner")).toContain("/invoices");
     expect(getDefaultTabsForRole("accounts")).toContain("/invoices");
     expect(getDefaultTabsForRole("sales_executive")).toContain("/invoices");
-    expect(getDefaultTabsForRole("intake_clerk")).not.toContain("/invoices");
+    expect(getDefaultTabsForRole("production_operator")).not.toContain("/invoices");
   });
   it("covers the pages of one bill", () => {
     expect(getRequiredTabsForRoute("/invoices/new")).toEqual(["/invoices"]);
