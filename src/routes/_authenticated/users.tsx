@@ -43,6 +43,14 @@ import {
 import { UserTabsPicker } from "@/components/user-tabs-picker";
 import { UserTabAccessDialog } from "@/components/user-tab-access-dialog";
 import {
+  ApprovalChoiceSelect,
+  USE_DEFAULT_RULE,
+  UserApprovalSelect,
+  saveUserApprovalRule,
+  type ApprovalChoice,
+} from "@/components/user-approval-select";
+import { useEntryApprovalDefault } from "@/lib/use-entry-approval";
+import {
   hasAtLeastOneAppTab,
   getDefaultTabsForRole,
   isAppAccessPermission,
@@ -82,6 +90,13 @@ function Page() {
     },
   });
 
+  const { data: approvalRules, isError: approvalRulesError } = useQuery({
+    queryKey: ["user-entry-approvals"],
+    queryFn: async () =>
+      loadedRows(await supabase.from("user_entry_approvals").select("user_id, rule"), "users"),
+  });
+  const approvalDefault = useEntryApprovalDefault().data ?? "approve_first";
+
   const remove = useMutation({
     mutationFn: async (user_id: string) => {
       await deleteUser({ data: { user_id } });
@@ -101,13 +116,14 @@ function Page() {
     role: "procurement_manager" as AppRole,
     role_name: ROLE_LABELS.procurement_manager,
     allowed_tabs: getDefaultTabsForRole("procurement_manager"),
+    approval: USE_DEFAULT_RULE as ApprovalChoice,
   });
 
   const create = useMutation({
     mutationFn: async () => {
       const u = form.username.trim().toLowerCase();
       const email = u.includes("@") ? u : `${u}@mill.local`;
-      await createUser({
+      const created = await createUser({
         data: {
           full_name: form.full_name,
           email,
@@ -117,6 +133,16 @@ function Page() {
           allowed_tabs: form.allowed_tabs,
         },
       });
+      if (form.role !== "owner" && form.approval !== USE_DEFAULT_RULE) {
+        try {
+          await saveUserApprovalRule(created.id, form.approval);
+        } catch (error) {
+          console.error("Could not save the approval rule for the new account:", error);
+          toast.error(
+            t("The account was created, but its approval rule was not saved. Set it in the list."),
+          );
+        }
+      }
     },
     onSuccess: () => {
       toast.success(t("Account created · {username}", { username: form.username }));
@@ -129,6 +155,7 @@ function Page() {
         role: "procurement_manager",
         role_name: ROLE_LABELS.procurement_manager,
         allowed_tabs: getDefaultTabsForRole("procurement_manager"),
+        approval: USE_DEFAULT_RULE,
       });
     },
     onError: (e: any) => toast.error(t(e.message)),
@@ -253,6 +280,22 @@ function Page() {
                     }
                   />
                 </div>
+                {form.role !== "owner" && (
+                  <div className="space-y-2">
+                    <Label>{t("Collections and payments by this person")}</Label>
+                    <ApprovalChoiceSelect
+                      value={form.approval}
+                      onChange={(approval) => setForm({ ...form, approval })}
+                      defaultRule={approvalDefault}
+                      label={t("Collections and payments by this person")}
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      {t(
+                        "Whether money this person records updates balances at once or waits for the accountant.",
+                      )}
+                    </p>
+                  </div>
+                )}
                 <DialogFooter>
                   <Button
                     type="submit"
@@ -267,6 +310,13 @@ function Page() {
           </Dialog>
         }
       />
+      {approvalRulesError && (
+        <p className="mb-3 text-sm text-destructive" role="alert">
+          {t(
+            "Could not load the approval rules. The list below may show the default for everyone.",
+          )}
+        </p>
+      )}
       {tabPermissionsError && (
         <p className="mb-3 text-sm text-destructive" role="alert">
           {t("Could not load tab permissions: {message}", {
@@ -281,6 +331,7 @@ function Page() {
               <TableHead>{t("User")}</TableHead>
               <TableHead>{t("Role Name")}</TableHead>
               <TableHead>{t("Tabs")}</TableHead>
+              <TableHead>{t("Money entries")}</TableHead>
               <TableHead className="w-24"></TableHead>
             </TableRow>
           </TableHeader>
@@ -314,46 +365,58 @@ function Page() {
                     />
                   </TableCell>
                   <TableCell>
+                    <UserApprovalSelect
+                      userId={p.id}
+                      name={p.full_name || displayName(p.email)}
+                      rule={
+                        ((approvalRules ?? []).find((row: any) => row.user_id === p.id)?.rule ??
+                          null) as "approve_first" | "post_immediately" | null
+                      }
+                      defaultRule={approvalDefault}
+                      isOwner={assignedRoles.includes("owner")}
+                    />
+                  </TableCell>
+                  <TableCell>
                     <div className="flex items-center justify-end gap-1">
-                    <Button
-                      size="icon"
-                      variant="ghost"
-                      aria-label={t("Set a new password")}
-                      title={t("Set a new password")}
-                      disabled={resetPassword.isPending}
-                      onClick={() => {
-                        const password = prompt(
-                          t("New password for {user} (at least 6 characters)", {
-                            user: displayName(p.email),
-                          }),
-                        );
-                        if (password === null) return;
-                        if (password.length < 6) {
-                          toast.error(t("Password must be at least 6 characters"));
-                          return;
-                        }
-                        resetPassword.mutate({ user_id: p.id, password });
-                      }}
-                    >
-                      <KeyRound className="h-4 w-4" />
-                    </Button>
-                    <Button
-                      size="icon"
-                      variant="ghost"
-                      aria-label={t("Delete user")}
-                      onClick={() => {
-                        if (
-                          confirm(
-                            t("Delete {user}? This cannot be undone.", {
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        aria-label={t("Set a new password")}
+                        title={t("Set a new password")}
+                        disabled={resetPassword.isPending}
+                        onClick={() => {
+                          const password = prompt(
+                            t("New password for {user} (at least 6 characters)", {
                               user: displayName(p.email),
                             }),
+                          );
+                          if (password === null) return;
+                          if (password.length < 6) {
+                            toast.error(t("Password must be at least 6 characters"));
+                            return;
+                          }
+                          resetPassword.mutate({ user_id: p.id, password });
+                        }}
+                      >
+                        <KeyRound className="h-4 w-4" />
+                      </Button>
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        aria-label={t("Delete user")}
+                        onClick={() => {
+                          if (
+                            confirm(
+                              t("Delete {user}? This cannot be undone.", {
+                                user: displayName(p.email),
+                              }),
+                            )
                           )
-                        )
-                          remove.mutate(p.id);
-                      }}
-                    >
-                      <Trash2 className="h-4 w-4 text-destructive" />
-                    </Button>
+                            remove.mutate(p.id);
+                        }}
+                      >
+                        <Trash2 className="h-4 w-4 text-destructive" />
+                      </Button>
                     </div>
                   </TableCell>
                 </TableRow>

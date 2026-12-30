@@ -27,6 +27,7 @@ export const APP_TAB_OPTIONS = [
   { path: "/accountant-batches", label: "Batch Payments", group: "Finance", roles: ["accounts"] },
   { path: "/expenses", label: "Expenses", group: "Finance", roles: ["accounts"] },
   { path: "/collections", label: "Collections", group: "Finance", roles: ["accounts"] },
+  { path: "/accounts", label: "Accounts & Ledgers", group: "Finance", roles: ["accounts"] },
   { path: "/cashbook", label: "Cashbook", group: "Finance", roles: ["accounts"] },
   { path: "/bankbook", label: "Bankbook", group: "Finance", roles: ["accounts"] },
   { path: "/loans", label: "Loans", group: "Finance", roles: ["accounts"] },

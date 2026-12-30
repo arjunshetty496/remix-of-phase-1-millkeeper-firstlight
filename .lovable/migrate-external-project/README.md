@@ -13,6 +13,7 @@ Every database change made in this project is saved here as SQL. The live databa
 9. `sql/54_silos_plant_functions_from_source.sql` (same file as `drizzle/migrations/0000_silos_plant_functions_from_source.sql`)
 10. `sql/56_functions_from_source_export.sql` (same file as `drizzle/migrations/0001_functions_from_source_export.sql`; it replaces the trigger from `sql/55`)
 11. `sql/57_starting_processes.sql` (adds the five starting processes when the list is empty; the screens have no built-in list)
+12. `sql/58_accounts_foundation.sql` (accounts phase 1: business profile, approval rule, party billing details, own accounts, the double-entry ledger and the Accounts page; same file as `drizzle/migrations/0000_accounts_foundation.sql`)
 
 The other files under `sql/` are the original project's SQL kept for reference; they are already contained in the files above and are not run again.
 

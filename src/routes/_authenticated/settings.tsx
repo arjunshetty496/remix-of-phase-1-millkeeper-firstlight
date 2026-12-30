@@ -34,6 +34,7 @@ import {
 } from "@/lib/badge-presets";
 import { BADGE_PRESETS_QUERY_KEY, useBadgePresets } from "@/lib/use-badge-presets";
 import { Switch } from "@/components/ui/switch";
+import { BusinessProfileCard, EntryApprovalCard } from "@/components/business-profile-card";
 import { TransferRulesCards } from "@/components/transfer-rules-card";
 import { PlacePicksCards } from "@/components/place-picks-card";
 import { AdjustmentReasonsCards } from "@/components/adjustment-reasons-card";
@@ -86,6 +87,8 @@ function Settings() {
       <TransferRulesCards />
       <PlacePicksCards />
       <AdjustmentReasonsCards />
+      <BusinessProfileCard />
+      <EntryApprovalCard />
       <h2 className="mb-1 mt-8 text-lg font-semibold">{t("Quick badges")}</h2>
       <p className="mb-3 text-sm text-muted-foreground">
         {t("Each box can have up to 4 badges, or none.")}

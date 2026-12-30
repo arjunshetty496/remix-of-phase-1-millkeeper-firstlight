@@ -14,6 +14,69 @@ export type Database = {
   }
   public: {
     Tables: {
+      accounts: {
+        Row: {
+          account_holder: string | null
+          account_number: string | null
+          bank_name: string | null
+          created_at: string
+          created_by: string | null
+          holder_user_id: string | null
+          id: string
+          ifsc: string | null
+          is_active: boolean
+          kind: string
+          name: string
+          notes: string | null
+          opening_balance: number
+          opening_date: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          account_holder?: string | null
+          account_number?: string | null
+          bank_name?: string | null
+          created_at?: string
+          created_by?: string | null
+          holder_user_id?: string | null
+          id?: string
+          ifsc?: string | null
+          is_active?: boolean
+          kind: string
+          name: string
+          notes?: string | null
+          opening_balance?: number
+          opening_date?: string
+          updated_at?: string
+        }
+        Update: {
+          account_holder?: string | null
+          account_number?: string | null
+          bank_name?: string | null
+          created_at?: string
+          created_by?: string | null
+          holder_user_id?: string | null
+          id?: string
+          ifsc?: string | null
+          is_active?: boolean
+          kind?: string
+          name?: string
+          notes?: string | null
+          opening_balance?: number
+          opening_date?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "accounts_holder_user_id_fkey"
+            columns: ["holder_user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       active_unload_batches: {
         Row: {
           completed_at: string | null
@@ -382,6 +445,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "parties"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "collections_party_id_fkey"
+            columns: ["party_id"]
+            isOneToOne: false
+            referencedRelation: "party_balances"
+            referencedColumns: ["party_id"]
           },
         ]
       }
@@ -1739,6 +1809,13 @@ export type Database = {
             referencedRelation: "parties"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "expenses_party_id_fkey"
+            columns: ["party_id"]
+            isOneToOne: false
+            referencedRelation: "party_balances"
+            referencedColumns: ["party_id"]
+          },
         ]
       }
       godown_arrival_plans: {
@@ -2384,6 +2461,169 @@ export type Database = {
         }
         Relationships: []
       }
+      ledger_heads: {
+        Row: {
+          created_at: string
+          id: string
+          is_system: boolean
+          key: string
+          name: string
+          nature: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          is_system?: boolean
+          key: string
+          name: string
+          nature: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          is_system?: boolean
+          key?: string
+          name?: string
+          nature?: string
+        }
+        Relationships: []
+      }
+      ledger_lines: {
+        Row: {
+          account_id: string | null
+          credit: number
+          debit: number
+          head_id: string | null
+          id: string
+          line_no: number
+          note: string | null
+          party_id: string | null
+          voucher_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          account_id?: string | null
+          credit?: number
+          debit?: number
+          head_id?: string | null
+          id?: string
+          line_no: number
+          note?: string | null
+          party_id?: string | null
+          voucher_id: string
+        }
+        Update: {
+          account_id?: string | null
+          credit?: number
+          debit?: number
+          head_id?: string | null
+          id?: string
+          line_no?: number
+          note?: string | null
+          party_id?: string | null
+          voucher_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ledger_lines_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "account_balances"
+            referencedColumns: ["account_id"]
+          },
+          {
+            foreignKeyName: "ledger_lines_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ledger_lines_head_id_fkey"
+            columns: ["head_id"]
+            isOneToOne: false
+            referencedRelation: "ledger_heads"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ledger_lines_party_id_fkey"
+            columns: ["party_id"]
+            isOneToOne: false
+            referencedRelation: "parties"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ledger_lines_party_id_fkey"
+            columns: ["party_id"]
+            isOneToOne: false
+            referencedRelation: "party_balances"
+            referencedColumns: ["party_id"]
+          },
+          {
+            foreignKeyName: "ledger_lines_voucher_id_fkey"
+            columns: ["voucher_id"]
+            isOneToOne: false
+            referencedRelation: "ledger_vouchers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      ledger_vouchers: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          decided_at: string | null
+          decided_by: string | null
+          decision_note: string | null
+          id: string
+          narration: string | null
+          proof_path: string | null
+          reference: string | null
+          source_id: string | null
+          source_table: string | null
+          status: string
+          voucher_date: string
+          voucher_number: number
+          voucher_type: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          decided_at?: string | null
+          decided_by?: string | null
+          decision_note?: string | null
+          id?: string
+          narration?: string | null
+          proof_path?: string | null
+          reference?: string | null
+          source_id?: string | null
+          source_table?: string | null
+          status?: string
+          voucher_date?: string
+          voucher_number?: number
+          voucher_type: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          decided_at?: string | null
+          decided_by?: string | null
+          decision_note?: string | null
+          id?: string
+          narration?: string | null
+          proof_path?: string | null
+          reference?: string | null
+          source_id?: string | null
+          source_table?: string | null
+          status?: string
+          voucher_date?: string
+          voucher_number?: number
+          voucher_type?: string
+        }
+        Relationships: []
+      }
       loans: {
         Row: {
           amount: number
@@ -2435,6 +2675,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "parties"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "loans_party_id_fkey"
+            columns: ["party_id"]
+            isOneToOne: false
+            referencedRelation: "party_balances"
+            referencedColumns: ["party_id"]
           },
         ]
       }
@@ -2721,8 +2968,27 @@ export type Database = {
           alert_process_mismatch: boolean
           alert_route_departure: boolean
           alert_variety_mismatch: boolean
+          bank_account_holder: string | null
+          bank_account_number: string | null
+          bank_branch_ifsc: string | null
+          bank_name: string | null
+          bank_swift: string | null
+          business_address: string | null
+          business_email: string | null
+          business_gstin: string | null
+          business_name: string | null
+          business_pan: string | null
+          business_phone: string | null
+          business_state_code: string | null
+          business_state_name: string | null
+          entry_approval_default: string
           first_dry_matters: boolean
+          fssai_number: string | null
+          fssai_valid_till: string | null
           id: number
+          invoice_declaration: string | null
+          invoice_next_number: number
+          invoice_prefix: string | null
           issue_to_production_kinds: string[]
           opening_balances_set: boolean
           opening_bank: number
@@ -2743,8 +3009,27 @@ export type Database = {
           alert_process_mismatch?: boolean
           alert_route_departure?: boolean
           alert_variety_mismatch?: boolean
+          bank_account_holder?: string | null
+          bank_account_number?: string | null
+          bank_branch_ifsc?: string | null
+          bank_name?: string | null
+          bank_swift?: string | null
+          business_address?: string | null
+          business_email?: string | null
+          business_gstin?: string | null
+          business_name?: string | null
+          business_pan?: string | null
+          business_phone?: string | null
+          business_state_code?: string | null
+          business_state_name?: string | null
+          entry_approval_default?: string
           first_dry_matters?: boolean
+          fssai_number?: string | null
+          fssai_valid_till?: string | null
           id?: number
+          invoice_declaration?: string | null
+          invoice_next_number?: number
+          invoice_prefix?: string | null
           issue_to_production_kinds?: string[]
           opening_balances_set?: boolean
           opening_bank?: number
@@ -2764,8 +3049,27 @@ export type Database = {
           alert_process_mismatch?: boolean
           alert_route_departure?: boolean
           alert_variety_mismatch?: boolean
+          bank_account_holder?: string | null
+          bank_account_number?: string | null
+          bank_branch_ifsc?: string | null
+          bank_name?: string | null
+          bank_swift?: string | null
+          business_address?: string | null
+          business_email?: string | null
+          business_gstin?: string | null
+          business_name?: string | null
+          business_pan?: string | null
+          business_phone?: string | null
+          business_state_code?: string | null
+          business_state_name?: string | null
+          entry_approval_default?: string
           first_dry_matters?: boolean
+          fssai_number?: string | null
+          fssai_valid_till?: string | null
           id?: number
+          invoice_declaration?: string | null
+          invoice_next_number?: number
+          invoice_prefix?: string | null
           issue_to_production_kinds?: string[]
           opening_balances_set?: boolean
           opening_bank?: number
@@ -2982,6 +3286,13 @@ export type Database = {
             referencedRelation: "parties"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "paddy_batches_owner_party_id_fkey"
+            columns: ["owner_party_id"]
+            isOneToOne: false
+            referencedRelation: "party_balances"
+            referencedColumns: ["party_id"]
+          },
         ]
       }
       paddy_intakes: {
@@ -3124,6 +3435,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "parties"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "paddy_intakes_truck_owner_party_id_fkey"
+            columns: ["truck_owner_party_id"]
+            isOneToOne: false
+            referencedRelation: "party_balances"
+            referencedColumns: ["party_id"]
           },
         ]
       }
@@ -3324,41 +3642,77 @@ export type Database = {
       }
       parties: {
         Row: {
+          billing_address: string | null
           created_at: string
           default_collection_category: Database["public"]["Enums"]["collection_category"]
           default_expense_category: Database["public"]["Enums"]["expense_category"]
+          email: string | null
+          fssai_number: string | null
+          gstin: string | null
           id: string
           name: string
+          opening_balance: number
+          opening_balance_side: string
+          pan: string | null
           party_category: Database["public"]["Enums"]["party_category"]
           phone: string | null
+          pin_code: string | null
+          shipping_address: string | null
+          state_code: string | null
+          state_name: string | null
           truck_number: string | null
           updated_at: string
           updated_by: string | null
+          whatsapp: string | null
         }
         ComputedFields: never
         Insert: {
+          billing_address?: string | null
           created_at?: string
           default_collection_category?: Database["public"]["Enums"]["collection_category"]
           default_expense_category?: Database["public"]["Enums"]["expense_category"]
+          email?: string | null
+          fssai_number?: string | null
+          gstin?: string | null
           id?: string
           name: string
+          opening_balance?: number
+          opening_balance_side?: string
+          pan?: string | null
           party_category?: Database["public"]["Enums"]["party_category"]
           phone?: string | null
+          pin_code?: string | null
+          shipping_address?: string | null
+          state_code?: string | null
+          state_name?: string | null
           truck_number?: string | null
           updated_at?: string
           updated_by?: string | null
+          whatsapp?: string | null
         }
         Update: {
+          billing_address?: string | null
           created_at?: string
           default_collection_category?: Database["public"]["Enums"]["collection_category"]
           default_expense_category?: Database["public"]["Enums"]["expense_category"]
+          email?: string | null
+          fssai_number?: string | null
+          gstin?: string | null
           id?: string
           name?: string
+          opening_balance?: number
+          opening_balance_side?: string
+          pan?: string | null
           party_category?: Database["public"]["Enums"]["party_category"]
           phone?: string | null
+          pin_code?: string | null
+          shipping_address?: string | null
+          state_code?: string | null
+          state_name?: string | null
           truck_number?: string | null
           updated_at?: string
           updated_by?: string | null
+          whatsapp?: string | null
         }
         Relationships: []
       }
@@ -4248,6 +4602,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "rice_sales_party_id_fkey"
+            columns: ["party_id"]
+            isOneToOne: false
+            referencedRelation: "party_balances"
+            referencedColumns: ["party_id"]
+          },
+          {
             foreignKeyName: "rice_sales_production_run_id_fkey"
             columns: ["production_run_id"]
             isOneToOne: false
@@ -4397,6 +4758,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "parties"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sales_party_id_fkey"
+            columns: ["party_id"]
+            isOneToOne: false
+            referencedRelation: "party_balances"
+            referencedColumns: ["party_id"]
           },
           {
             foreignKeyName: "sales_source_place_id_fkey"
@@ -4887,6 +5255,36 @@ export type Database = {
         }
         Relationships: []
       }
+      user_entry_approvals: {
+        Row: {
+          rule: string
+          updated_at: string
+          updated_by: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          rule: string
+          updated_at?: string
+          updated_by?: string | null
+          user_id: string
+        }
+        Update: {
+          rule?: string
+          updated_at?: string
+          updated_by?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_entry_approvals_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_roles: {
         Row: {
           id: string
@@ -4935,6 +5333,29 @@ export type Database = {
       }
     }
     Views: {
+      account_balances: {
+        Row: {
+          account_id: string | null
+          balance: number | null
+          holder_user_id: string | null
+          is_active: boolean | null
+          kind: string | null
+          name: string | null
+          opening_balance: number | null
+          total_in: number | null
+          total_out: number | null
+        }
+        ComputedFields: never
+        Relationships: [
+          {
+            foreignKeyName: "accounts_holder_user_id_fkey"
+            columns: ["holder_user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       batch_payables: {
         Row: {
           batch_date: string | null
@@ -5079,6 +5500,19 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      party_balances: {
+        Row: {
+          balance: number | null
+          name: string | null
+          opening_balance: number | null
+          party_category: Database["public"]["Enums"]["party_category"] | null
+          party_id: string | null
+          total_credit: number | null
+          total_debit: number | null
+        }
+        ComputedFields: never
+        Relationships: []
       }
     }
     Functions: {
@@ -5337,6 +5771,7 @@ export type Database = {
         Args: { p_drying_session_id: string }
         Returns: string
       }
+      entry_needs_approval: { Args: { p_user_id: string }; Returns: boolean }
       export_master_reset_backup: {
         Args: Record<PropertyKey, never>
         Returns: string
@@ -5534,6 +5969,19 @@ export type Database = {
           p_variety: string
         }
         Returns: undefined
+      }
+      post_ledger_voucher: {
+        Args: {
+          p_lines: Json
+          p_narration?: string
+          p_proof_path?: string
+          p_reference?: string
+          p_source_id?: string
+          p_source_table?: string
+          p_voucher_date: string
+          p_voucher_type: string
+        }
+        Returns: string
       }
       receive_into_machine: {
         Args: {
@@ -5909,6 +6357,8 @@ export type Database = {
         | "government"
         | "own"
         | "truck_owner"
+        | "farmer"
+        | "broker"
       payment_mode: "cash" | "bank" | "upi" | "cheque" | "credit"
       product_type: "paddy" | "rice" | "bran" | "broken_rice" | "husk"
       storage_choice: "stored" | "drying" | "direct_production"
@@ -6078,6 +6528,8 @@ export const Constants = {
         "government",
         "own",
         "truck_owner",
+        "farmer",
+        "broker",
       ],
       payment_mode: ["cash", "bank", "upi", "cheque", "credit"],
       product_type: ["paddy", "rice", "bran", "broken_rice", "husk"],

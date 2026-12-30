@@ -209,3 +209,18 @@ Checked by clicking in the preview on 25 Dec 2026: silo over-issue blocked, Silo
 - Tried in a database run that was undone: a Direct to Plant truck starts with its lot number and completes; cancelling a second truck gives back only its own reserved room; a cancelled truck can be neither started nor completed.
 - [ ] Not tried: Transfer Complete with adjustments, the Mill transfer, a rice sale against reserved stock; nothing clicked in the app.
 - [x] No process name is built into the screens; the five starting processes are rows in `mill_processes` (`sql/57_starting_processes.sql`).
+
+
+## Accounts upgrade (Tally-style), started 30 Dec 2026
+
+Decisions: start fresh with opening balances; old finance records stay as reference; approval of money entries is a Settings default plus a per-person rule; transporter amounts go in Pending Amounts.
+
+- [x] Phase 1 — Foundation: business profile and invoice set-up in Settings, approval default in Settings and per person in Users & Roles, party GST/state/billing/shipping/opening balance (new types Farmer and Broker), Accounts & Ledgers page with cash, bank, UPI and collection boy accounts and opening balances, the double-entry ledger in the database (`sql/58_accounts_foundation.sql`).
+  - Tried in a database run that was undone: an entry by someone who needs approval stays pending and changes no balance; with "updates immediately" the account and party balances move; an unbalanced entry, an unknown head and a single stray line are refused; an Owner never needs approval.
+  - [ ] Not clicked in the app (no sign-in available to me): Accounts page, Settings cards, Users approval choice, party form.
+  - [ ] Telugu and Hindi wording for the new screens — left for later, as asked.
+- [ ] Phase 2 — Collections and Payments: rename the tab, Receive/Pay form with the party's current balance, account picker, proof photo, notifications, Pending Confirmation queue.
+- [ ] Phase 3 — Freight: borne by Us / Supplier / Buyer on Intake and Sales, Transport / Freight tab in Pending Amounts, transporter ledger posting.
+- [ ] Phase 4 — Bill of Supply / Tax Invoice matching the uploaded sample, amount in words, print/PDF, WhatsApp.
+- [ ] Phase 5 — Books: party ledgers and statements, Daybook, contra, party-to-party settlements, debit/credit notes, legacy records view; Cashbook and Bankbook are replaced then.
+- [ ] Phase 6 — Reports: Trial Balance, Profit & Loss, ageing, GSTR-1/HSN, e-Way Bill JSON, Tally export.

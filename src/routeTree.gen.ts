@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AuthenticatedAccountantBatchesRouteImport } from './routes/_authenticated/accountant-batches'
+import { Route as AuthenticatedAccountsRouteImport } from './routes/_authenticated/accounts'
 import { Route as AuthenticatedAttendanceRouteImport } from './routes/_authenticated/attendance'
 import { Route as AuthenticatedBankbookRouteImport } from './routes/_authenticated/bankbook'
 import { Route as AuthenticatedCashbookRouteImport } from './routes/_authenticated/cashbook'
@@ -70,6 +71,11 @@ const AuthenticatedAccountantBatchesRoute =
     path: '/accountant-batches',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedAccountsRoute = AuthenticatedAccountsRouteImport.update({
+  id: '/accounts',
+  path: '/accounts',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedAttendanceRoute = AuthenticatedAttendanceRouteImport.update({
   id: '/attendance',
   path: '/attendance',
@@ -270,6 +276,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/accountant-batches': typeof AuthenticatedAccountantBatchesRoute
+  '/accounts': typeof AuthenticatedAccountsRoute
   '/attendance': typeof AuthenticatedAttendanceRoute
   '/bankbook': typeof AuthenticatedBankbookRoute
   '/cashbook': typeof AuthenticatedCashbookRoute
@@ -311,6 +318,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/accountant-batches': typeof AuthenticatedAccountantBatchesRoute
+  '/accounts': typeof AuthenticatedAccountsRoute
   '/attendance': typeof AuthenticatedAttendanceRoute
   '/bankbook': typeof AuthenticatedBankbookRoute
   '/cashbook': typeof AuthenticatedCashbookRoute
@@ -354,6 +362,7 @@ export interface FileRoutesById {
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/auth': typeof AuthRoute
   '/_authenticated/accountant-batches': typeof AuthenticatedAccountantBatchesRoute
+  '/_authenticated/accounts': typeof AuthenticatedAccountsRoute
   '/_authenticated/attendance': typeof AuthenticatedAttendanceRoute
   '/_authenticated/bankbook': typeof AuthenticatedBankbookRoute
   '/_authenticated/cashbook': typeof AuthenticatedCashbookRoute
@@ -397,6 +406,7 @@ export interface FileRouteTypes {
     | '/'
     | '/auth'
     | '/accountant-batches'
+    | '/accounts'
     | '/attendance'
     | '/bankbook'
     | '/cashbook'
@@ -438,6 +448,7 @@ export interface FileRouteTypes {
     | '/'
     | '/auth'
     | '/accountant-batches'
+    | '/accounts'
     | '/attendance'
     | '/bankbook'
     | '/cashbook'
@@ -480,6 +491,7 @@ export interface FileRouteTypes {
     | '/_authenticated'
     | '/auth'
     | '/_authenticated/accountant-batches'
+    | '/_authenticated/accounts'
     | '/_authenticated/attendance'
     | '/_authenticated/bankbook'
     | '/_authenticated/cashbook'
@@ -554,6 +566,13 @@ declare module '@tanstack/react-router' {
       path: '/accountant-batches'
       fullPath: '/accountant-batches'
       preLoaderRoute: typeof AuthenticatedAccountantBatchesRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/accounts': {
+      id: '/_authenticated/accounts'
+      path: '/accounts'
+      fullPath: '/accounts'
+      preLoaderRoute: typeof AuthenticatedAccountsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/attendance': {
@@ -813,6 +832,7 @@ declare module '@tanstack/react-router' {
 
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAccountantBatchesRoute: typeof AuthenticatedAccountantBatchesRoute
+  AuthenticatedAccountsRoute: typeof AuthenticatedAccountsRoute
   AuthenticatedAttendanceRoute: typeof AuthenticatedAttendanceRoute
   AuthenticatedBankbookRoute: typeof AuthenticatedBankbookRoute
   AuthenticatedCashbookRoute: typeof AuthenticatedCashbookRoute
@@ -851,6 +871,7 @@ interface AuthenticatedRouteRouteChildren {
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAccountantBatchesRoute: AuthenticatedAccountantBatchesRoute,
+  AuthenticatedAccountsRoute: AuthenticatedAccountsRoute,
   AuthenticatedAttendanceRoute: AuthenticatedAttendanceRoute,
   AuthenticatedBankbookRoute: AuthenticatedBankbookRoute,
   AuthenticatedCashbookRoute: AuthenticatedCashbookRoute,

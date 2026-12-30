@@ -49,6 +49,14 @@ import {
   History,
 } from "lucide-react";
 import { useLanguage } from "@/lib/language";
+import {
+  EMPTY_PARTY_BILLING,
+  PARTY_BILLING_COLUMNS,
+  PartyBillingFields,
+  partyBillingFromRow,
+  partyBillingValues,
+} from "@/components/party-billing-fields";
+import { balanceSide } from "@/lib/accounts";
 
 const PARTY_CATS = [
   "supplier",
@@ -57,6 +65,8 @@ const PARTY_CATS = [
   "government",
   "own",
   "truck_owner",
+  "farmer",
+  "broker",
 ] as const;
 const PARTY_CAT_LABEL: Record<string, string> = {
   supplier: "Supplier",
@@ -64,7 +74,9 @@ const PARTY_CAT_LABEL: Record<string, string> = {
   service_provider: "Service Provider",
   government: "Government",
   own: "Own",
-  truck_owner: "Truck Owner",
+  truck_owner: "Transporter / Truck Owner",
+  farmer: "Farmer",
+  broker: "Broker",
 };
 const PARTY_CAT_COLOR: Record<string, string> = {
   supplier: "bg-muted/50 text-muted-foreground border-border",
@@ -73,6 +85,8 @@ const PARTY_CAT_COLOR: Record<string, string> = {
   government: "bg-muted/50 text-muted-foreground border-border",
   own: "bg-muted/50 text-muted-foreground border-border",
   truck_owner: "bg-muted/50 text-muted-foreground border-border",
+  farmer: "bg-muted/50 text-muted-foreground border-border",
+  broker: "bg-muted/50 text-muted-foreground border-border",
 };
 const PARTY_CAT_ICON: Record<string, any> = {
   supplier: Building2,
@@ -81,6 +95,8 @@ const PARTY_CAT_ICON: Record<string, any> = {
   government: FileText,
   own: Package,
   truck_owner: Banknote,
+  farmer: Users,
+  broker: Users,
 };
 
 const EXPENSE_CATS = [
@@ -143,6 +159,8 @@ export function PartyDetailsPanel() {
     phone: "",
     truck_number: "",
   });
+  const [newPartyBilling, setNewPartyBilling] = useState(EMPTY_PARTY_BILLING);
+  const [editPartyBilling, setEditPartyBilling] = useState(EMPTY_PARTY_BILLING);
   const [editPartyDefaults, setEditPartyDefaults] = useState({
     party_category: "customer",
     default_expense_category: "labour",
@@ -158,9 +176,18 @@ export function PartyDetailsPanel() {
         await supabase
           .from("parties")
           .select(
-            "id, name, party_category, default_expense_category, default_collection_category, phone, truck_number, created_at, updated_at",
+            `id, name, party_category, default_expense_category, default_collection_category, phone, truck_number, created_at, updated_at, ${PARTY_BILLING_COLUMNS}`,
           )
           .order("name"),
+        "Party details",
+      ),
+  });
+
+  const { data: partyBalances = [], isError: partyBalancesError } = useQuery({
+    queryKey: ["party-balances"],
+    queryFn: async () =>
+      loadedRows(
+        await supabase.from("party_balances").select("party_id, balance"),
         "Party details",
       ),
   });
@@ -205,12 +232,15 @@ export function PartyDetailsPanel() {
         default_collection_category: newParty.default_collection_category,
         phone: newParty.phone || null,
         truck_number: newParty.truck_number || null,
+        ...partyBillingValues(newPartyBilling),
       });
       if (error) throw error;
     },
     onSuccess: () => {
       toast.success(t("Party added"));
       qc.invalidateQueries({ queryKey: ["parties"] });
+      qc.invalidateQueries({ queryKey: ["party-balances"] });
+      setNewPartyBilling(EMPTY_PARTY_BILLING);
       setNewParty({
         name: "",
         party_category: "customer",
@@ -243,6 +273,7 @@ export function PartyDetailsPanel() {
           default_collection_category,
           phone: phone || null,
           truck_number: truck_number || null,
+          ...partyBillingValues(editPartyBilling),
         })
         .eq("id", selectedPartyId);
       if (error) throw error;
@@ -250,6 +281,7 @@ export function PartyDetailsPanel() {
     onSuccess: () => {
       toast.success(t("Party defaults updated"));
       qc.invalidateQueries({ queryKey: ["parties"] });
+      qc.invalidateQueries({ queryKey: ["party-balances"] });
       setShowEditPartyDialog(false);
     },
     onError: (e: any) => toast.error(e.message),
@@ -750,7 +782,7 @@ export function PartyDetailsPanel() {
       </Card>
 
       <Dialog open={showAddPartyDialog} onOpenChange={setShowAddPartyDialog}>
-        <DialogContent>
+        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
           <DialogHeader>
             <DialogTitle>{t("Add New Party")}</DialogTitle>
           </DialogHeader>
@@ -839,6 +871,11 @@ export function PartyDetailsPanel() {
                 </Select>
               </div>
             </div>
+            <PartyBillingFields
+              idPrefix="new-party"
+              value={newPartyBilling}
+              onChange={setNewPartyBilling}
+            />
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowAddPartyDialog(false)}>
@@ -852,7 +889,7 @@ export function PartyDetailsPanel() {
       </Dialog>
 
       <Dialog open={showEditPartyDialog} onOpenChange={setShowEditPartyDialog}>
-        <DialogContent>
+        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
           <DialogHeader>
             <DialogTitle>{t("Edit Party Defaults")}</DialogTitle>
           </DialogHeader>
@@ -939,6 +976,11 @@ export function PartyDetailsPanel() {
                 </Select>
               </div>
             </div>
+            <PartyBillingFields
+              idPrefix="edit-party"
+              value={editPartyBilling}
+              onChange={setEditPartyBilling}
+            />
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowEditPartyDialog(false)}>
@@ -972,6 +1014,27 @@ export function PartyDetailsPanel() {
                 <div className="flex-1">
                   <div className="text-2xl font-bold">{selectedParty.name}</div>
                   {/* compact: hide category and default badges to reduce visual noise */}
+                  {(() => {
+                    if (partyBalancesError) {
+                      return (
+                        <div className="mt-1 text-sm text-destructive" role="alert">
+                          {t("Balance could not be loaded")}
+                        </div>
+                      );
+                    }
+                    const current = balanceSide(
+                      partyBalances.find((row: any) => row.party_id === selectedParty.id)?.balance,
+                    );
+                    return (
+                      <div className="mt-1 text-sm">
+                        <span className="text-muted-foreground">{t("Current balance")}: </span>
+                        <span className="font-semibold tabular-nums">
+                          {inr(current.amount)} {current.side}
+                        </span>
+                        <span className="text-muted-foreground"> · {t(current.meaning)}</span>
+                      </div>
+                    );
+                  })()}
                 </div>
                 <div className="flex gap-2">
                   <Button
@@ -987,6 +1050,7 @@ export function PartyDetailsPanel() {
                         phone: selectedParty.phone || "",
                         truck_number: selectedParty.truck_number || "",
                       });
+                      setEditPartyBilling(partyBillingFromRow(selectedParty));
                       setShowEditPartyDialog(true);
                     }}
                     className="gap-2"
@@ -1030,6 +1094,26 @@ export function PartyDetailsPanel() {
                 <div>
                   <div className="text-xs text-muted-foreground">{t("Phone")}</div>
                   <div className="font-medium">{selectedParty.phone || "—"}</div>
+                </div>
+                <div>
+                  <div className="text-xs text-muted-foreground">{t("GSTIN/UIN")}</div>
+                  <div className="font-medium">{selectedParty.gstin || "—"}</div>
+                </div>
+                <div>
+                  <div className="text-xs text-muted-foreground">{t("State name and code")}</div>
+                  <div className="font-medium">
+                    {selectedParty.state_name
+                      ? `${selectedParty.state_name} (${selectedParty.state_code})`
+                      : "—"}
+                  </div>
+                </div>
+                <div className="col-span-2">
+                  <div className="text-xs text-muted-foreground">
+                    {t("Billing address (Bill to)")}
+                  </div>
+                  <div className="font-medium whitespace-pre-line">
+                    {selectedParty.billing_address || "—"}
+                  </div>
                 </div>
                 <div>
                   <div className="text-xs text-muted-foreground">{t("Default Collection")}</div>
