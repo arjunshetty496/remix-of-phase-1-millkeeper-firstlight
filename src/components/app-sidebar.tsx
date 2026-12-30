@@ -44,6 +44,8 @@ import { ROLE_LABELS } from "@/lib/format";
 import { usePendingCounts } from "@/lib/pending-counts";
 import { OWNER_ONLY_TAB_PATHS, type AppTabPath } from "@/lib/tab-access";
 import { useLanguage } from "@/lib/language";
+import { canConfirmEntries } from "@/lib/accounts";
+import { usePendingEntryCount } from "@/lib/use-money-entries";
 
 type Item = { title: string; to: string; icon: any; external?: boolean };
 type Group = { label: string; items: Item[] };
@@ -82,7 +84,7 @@ const groups: Group[] = [
       { title: "Pending Amounts", to: "/pending-amounts", icon: BellRing },
       { title: "Batch Payments", to: "/accountant-batches", icon: IndianRupee },
       { title: "Expenses", to: "/expenses", icon: Receipt },
-      { title: "Collections", to: "/collections", icon: IndianRupee },
+      { title: "Collections and Payments", to: "/collections", icon: IndianRupee },
       { title: "Accounts & Ledgers", to: "/accounts", icon: Landmark },
       { title: "Cashbook", to: "/cashbook", icon: Wallet },
       { title: "Bankbook", to: "/bankbook", icon: Landmark },
@@ -127,6 +129,9 @@ export function AppSidebar({
   const showPending = allowedTabSet.has("/pending-amounts");
   const pending = usePendingCounts();
   const pendingTotal = showPending ? (pending.data?.total ?? 0) : 0;
+  const showEntryCount = allowedTabSet.has("/collections") && canConfirmEntries(roles);
+  const pendingEntries = usePendingEntryCount(showEntryCount);
+  const pendingEntryTotal = showEntryCount ? (pendingEntries.data ?? 0) : 0;
 
   const navigate = useNavigate();
 
@@ -203,9 +208,17 @@ export function AppSidebar({
                                   {pendingTotal}
                                 </Badge>
                               )}
-                              {active && !collapsed && it.to !== "/pending-amounts" && (
-                                <ChevronRight className="ml-auto h-3 w-3 opacity-50" />
+                              {it.to === "/collections" && pendingEntryTotal > 0 && !collapsed && (
+                                <Badge variant="destructive" className="ml-auto h-5 px-1.5">
+                                  {pendingEntryTotal}
+                                </Badge>
                               )}
+                              {active &&
+                                !collapsed &&
+                                it.to !== "/pending-amounts" &&
+                                !(it.to === "/collections" && pendingEntryTotal > 0) && (
+                                  <ChevronRight className="ml-auto h-3 w-3 opacity-50" />
+                                )}
                             </Link>
                           )}
                         </SidebarMenuButton>

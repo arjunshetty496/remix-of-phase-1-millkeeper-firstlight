@@ -2578,6 +2578,7 @@ export type Database = {
           decision_note: string | null
           id: string
           narration: string | null
+          payment_mode: string | null
           proof_path: string | null
           reference: string | null
           source_id: string | null
@@ -2596,6 +2597,7 @@ export type Database = {
           decision_note?: string | null
           id?: string
           narration?: string | null
+          payment_mode?: string | null
           proof_path?: string | null
           reference?: string | null
           source_id?: string | null
@@ -2613,6 +2615,7 @@ export type Database = {
           decision_note?: string | null
           id?: string
           narration?: string | null
+          payment_mode?: string | null
           proof_path?: string | null
           reference?: string | null
           source_id?: string | null
@@ -5599,6 +5602,10 @@ export type Database = {
           total_quantity: number
         }[]
       }
+      can_confirm_money_entries: {
+        Args: { p_user_id: string }
+        Returns: boolean
+      }
       cancel_cooker_unload: {
         Args: { p_cooker_operation_id: string }
         Returns: boolean
@@ -5731,6 +5738,15 @@ export type Database = {
           p_dryer_id: string
           p_dryer_run_id: string
           p_plant_batch_ids: string[]
+        }
+        Returns: string
+      }
+      decide_money_entry: {
+        Args: {
+          p_action: string
+          p_amount?: number
+          p_note?: string
+          p_voucher_id: string
         }
         Returns: string
       }
@@ -6083,6 +6099,20 @@ export type Database = {
           p_stage: string
         }
         Returns: string
+      }
+      record_money_entry: {
+        Args: {
+          p_account_id: string
+          p_amount: number
+          p_direction: string
+          p_entry_date?: string
+          p_notes?: string
+          p_party_id: string
+          p_payment_mode?: string
+          p_proof_path?: string
+          p_reference?: string
+        }
+        Returns: Json
       }
       record_rice_sale: {
         Args: {

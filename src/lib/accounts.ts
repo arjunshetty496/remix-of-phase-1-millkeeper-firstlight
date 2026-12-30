@@ -97,3 +97,48 @@ export function amountOrZero(raw: string | number | null | undefined): number {
   if (!Number.isFinite(value) || value < 0) throw new Error("Amount cannot be negative.");
   return Math.round(value * 100) / 100;
 }
+
+export const MONEY_DIRECTIONS = ["receive", "pay"] as const;
+export type MoneyDirection = (typeof MONEY_DIRECTIONS)[number];
+
+export const MONEY_MODES = ["cash", "bank", "upi", "cheque"] as const;
+export type MoneyMode = (typeof MONEY_MODES)[number];
+export const MONEY_MODE_LABEL: Record<MoneyMode, string> = {
+  cash: "Cash",
+  bank: "Bank transfer",
+  upi: "UPI",
+  cheque: "Cheque",
+};
+
+/** The mode an account is normally used with; the person can still change it. */
+export function modeForAccount(kind: string | null | undefined): MoneyMode {
+  if (kind === "bank") return "bank";
+  if (kind === "upi") return "upi";
+  return "cash";
+}
+
+/**
+ * The party's balance once the entry counts: money received lowers what the party owes us,
+ * money paid lowers what we owe the party.
+ */
+export function balanceAfterEntry(
+  balance: number | string | null | undefined,
+  direction: MoneyDirection,
+  amount: number | string | null | undefined,
+): number {
+  const current = Number(balance ?? 0) || 0;
+  const value = Math.abs(Number(amount ?? 0)) || 0;
+  return Math.round((direction === "receive" ? current - value : current + value) * 100) / 100;
+}
+
+/** Owners and accountants confirm or reject entries that wait for approval. */
+export function canConfirmEntries(roles: readonly string[] | undefined): boolean {
+  return (roles ?? []).some((role) => role === "owner" || role === "accounts");
+}
+
+export const ENTRY_STATUS_LABEL: Record<string, string> = {
+  pending: "Waiting for approval",
+  posted: "Updated",
+  rejected: "Rejected",
+  cancelled: "Cancelled",
+};

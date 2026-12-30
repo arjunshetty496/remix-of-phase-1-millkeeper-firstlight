@@ -26,7 +26,12 @@ export const APP_TAB_OPTIONS = [
   { path: "/pending-amounts", label: "Pending Amounts", group: "Finance", roles: ["accounts"] },
   { path: "/accountant-batches", label: "Batch Payments", group: "Finance", roles: ["accounts"] },
   { path: "/expenses", label: "Expenses", group: "Finance", roles: ["accounts"] },
-  { path: "/collections", label: "Collections", group: "Finance", roles: ["accounts"] },
+  {
+    path: "/collections",
+    label: "Collections and Payments",
+    group: "Finance",
+    roles: ["accounts"],
+  },
   { path: "/accounts", label: "Accounts & Ledgers", group: "Finance", roles: ["accounts"] },
   { path: "/cashbook", label: "Cashbook", group: "Finance", roles: ["accounts"] },
   { path: "/bankbook", label: "Bankbook", group: "Finance", roles: ["accounts"] },

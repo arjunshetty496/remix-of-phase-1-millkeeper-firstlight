@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
+  balanceAfterEntry,
+  canConfirmEntries,
+  modeForAccount,
   balanceSide,
   entryNeedsApproval,
   normalizeGstin,
@@ -88,5 +91,34 @@ describe("the Accounts page", () => {
     expect(getDefaultTabsForRole("accounts")).toContain("/accounts");
     expect(getDefaultTabsForRole("owner")).toContain("/accounts");
     expect(getDefaultTabsForRole("sales_executive")).not.toContain("/accounts");
+  });
+});
+
+describe("collections and payments", () => {
+  it("lowers what a party owes when money is received from it", () => {
+    expect(balanceAfterEntry(450000, "receive", 50000)).toBe(400000);
+    // Receiving more than is owed leaves the mill owing the party.
+    expect(balanceSide(balanceAfterEntry(1000, "receive", 1500))).toEqual({
+      amount: 500,
+      side: "Cr",
+      meaning: "Payable",
+    });
+  });
+
+  it("lowers what the mill owes when money is paid to a party", () => {
+    expect(balanceAfterEntry(-120000, "pay", 20000)).toBe(-100000);
+  });
+
+  it("lets only Owners and accountants confirm entries", () => {
+    expect(canConfirmEntries(["owner"])).toBe(true);
+    expect(canConfirmEntries(["accounts"])).toBe(true);
+    expect(canConfirmEntries(["sales_executive", "intake_clerk"])).toBe(false);
+    expect(canConfirmEntries(undefined)).toBe(false);
+  });
+
+  it("starts on the mode that fits the account", () => {
+    expect(modeForAccount("collector")).toBe("cash");
+    expect(modeForAccount("bank")).toBe("bank");
+    expect(modeForAccount("upi")).toBe("upi");
   });
 });

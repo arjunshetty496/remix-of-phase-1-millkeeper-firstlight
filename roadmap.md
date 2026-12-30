@@ -219,7 +219,7 @@ Decisions: start fresh with opening balances; old finance records stay as refere
   - Tried in a database run that was undone: an entry by someone who needs approval stays pending and changes no balance; with "updates immediately" the account and party balances move; an unbalanced entry, an unknown head and a single stray line are refused; an Owner never needs approval.
   - [ ] Not clicked in the app (no sign-in available to me): Accounts page, Settings cards, Users approval choice, party form.
   - [ ] Telugu and Hindi wording for the new screens — left for later, as asked.
-- [ ] Phase 2 — Collections and Payments: rename the tab, Receive/Pay form with the party's current balance, account picker, proof photo, notifications, Pending Confirmation queue.
+- [x] Phase 2 — Collections and Payments: tab renamed, Receive/Pay form with the party's current balance, account picker, proof photo, Pending confirmation queue with a count in the side menu (confirm with corrected amount, reject with reason, cancel). Not yet clicked through signed in: no account exists in this database.
 - [ ] Phase 3 — Freight: borne by Us / Supplier / Buyer on Intake and Sales, Transport / Freight tab in Pending Amounts, transporter ledger posting.
 - [ ] Phase 4 — Bill of Supply / Tax Invoice matching the uploaded sample, amount in words, print/PDF, WhatsApp.
 - [ ] Phase 5 — Books: party ledgers and statements, Daybook, contra, party-to-party settlements, debit/credit notes, legacy records view; Cashbook and Bankbook are replaced then.
