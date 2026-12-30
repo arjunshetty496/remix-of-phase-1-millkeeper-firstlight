@@ -1,41 +1,5 @@
 {
   "version": "7",
   "dialect": "postgresql",
-  "entries": [
-    {
-      "idx": 0,
-      "version": "7",
-      "when": 1798604112453,
-      "tag": "0000_accounts_foundation",
-      "breakpoints": true
-    },
-    {
-      "idx": 1,
-      "version": "7",
-      "when": 1798604584907,
-      "tag": "0001_collections_and_payments",
-      "breakpoints": true
-    },
-    {
-      "idx": 2,
-      "version": "7",
-      "when": 1798605061058,
-      "tag": "0002_freight_charges",
-      "breakpoints": true
-    },
-    {
-      "idx": 3,
-      "version": "7",
-      "when": 1798605439899,
-      "tag": "0003_invoices",
-      "breakpoints": true
-    },
-    {
-      "idx": 4,
-      "version": "7",
-      "when": 1798605523642,
-      "tag": "0004_invoice_kind_and_edits",
-      "breakpoints": true
-    }
-  ]
+  "entries": []
 }
