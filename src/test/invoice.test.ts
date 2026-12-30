@@ -1,0 +1,102 @@
+import { describe, expect, it } from "vitest";
+import { amountInWords, computeInvoice, hsnSummary } from "@/lib/invoice";
+import { getDefaultTabsForRole, getRequiredTabsForRoute } from "@/lib/tab-access";
+
+const rice = {
+  description: "Rice",
+  hsn: "1006",
+  bags: 500,
+  quantity: 250,
+  rate: 5068,
+  gst_rate: 5,
+};
+
+describe("amount in words on a bill", () => {
+  it("writes lakhs and thousands the Indian way", () => {
+    expect(amountInWords(1267000)).toBe("INR Twelve Lakh Sixty Seven Thousand Only");
+    expect(amountInWords(10000000)).toBe("INR One Crore Only");
+    expect(amountInWords(115)).toBe("INR One Hundred Fifteen Only");
+  });
+  it("adds paise when there are any", () => {
+    expect(amountInWords(1050.5)).toBe("INR One Thousand Fifty and Fifty paise Only");
+  });
+});
+
+describe("bill amounts", () => {
+  it("charges no GST on a Bill of Supply even when the item has a GST rate", () => {
+    const bill = computeInvoice({
+      kind: "bill_of_supply",
+      items: [rice],
+      sellerStateCode: "37",
+      buyerStateCode: "36",
+    });
+    expect(bill.taxable).toBe(1267000);
+    expect(bill.tax).toBe(0);
+    expect(bill.total).toBe(1267000);
+  });
+
+  it("splits GST into CGST and SGST for a buyer in the same state", () => {
+    const bill = computeInvoice({
+      kind: "tax_invoice",
+      items: [rice],
+      sellerStateCode: "37",
+      buyerStateCode: "37",
+    });
+    expect(bill.cgst).toBe(31675);
+    expect(bill.sgst).toBe(31675);
+    expect(bill.igst).toBe(0);
+    expect(bill.total).toBe(1330350);
+  });
+
+  it("charges IGST for a buyer in another state", () => {
+    const bill = computeInvoice({
+      kind: "tax_invoice",
+      items: [rice],
+      sellerStateCode: "37",
+      buyerStateCode: "36",
+    });
+    expect(bill.igst).toBe(63350);
+    expect(bill.cgst).toBe(0);
+  });
+
+  it("rounds the total to the rupee and shows the difference as round off", () => {
+    const bill = computeInvoice({
+      kind: "bill_of_supply",
+      items: [{ ...rice, quantity: 10.255, rate: 3333.33 }],
+      sellerStateCode: "37",
+      buyerStateCode: "37",
+    });
+    expect(bill.taxable).toBe(34183.3);
+    expect(bill.total).toBe(34183);
+    expect(bill.roundOff).toBe(-0.3);
+  });
+
+  it("sums the tax table by HSN and rate", () => {
+    const bill = computeInvoice({
+      kind: "tax_invoice",
+      items: [
+        rice,
+        { ...rice, quantity: 10, rate: 100 },
+        { ...rice, hsn: "2302", quantity: 1, rate: 200 },
+      ],
+      sellerStateCode: "37",
+      buyerStateCode: "37",
+    });
+    expect(hsnSummary(bill.lines)).toEqual([
+      { hsn: "1006", gstRate: 5, taxable: 1268000, tax: 63400 },
+      { hsn: "2302", gstRate: 5, taxable: 200, tax: 10 },
+    ]);
+  });
+});
+
+describe("who gets the Bills page", () => {
+  it("is given to Owners, accountants and sales staff by default", () => {
+    expect(getDefaultTabsForRole("owner")).toContain("/invoices");
+    expect(getDefaultTabsForRole("accounts")).toContain("/invoices");
+    expect(getDefaultTabsForRole("sales_executive")).toContain("/invoices");
+    expect(getDefaultTabsForRole("intake_clerk")).not.toContain("/invoices");
+  });
+  it("covers the pages of one bill", () => {
+    expect(getRequiredTabsForRoute("/invoices/new")).toEqual(["/invoices"]);
+  });
+});

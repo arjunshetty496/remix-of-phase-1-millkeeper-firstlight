@@ -22,6 +22,20 @@
       "when": 1798605061058,
       "tag": "0002_freight_charges",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1798605439899,
+      "tag": "0003_invoices",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798605523642,
+      "tag": "0004_invoice_kind_and_edits",
+      "breakpoints": true
     }
   ]
 }

@@ -115,7 +115,7 @@ function AuthedLayout() {
       <div className="flex min-h-screen w-full bg-background">
         <AppSidebar roles={roles} allowedTabs={allowedTabs} />
         <SidebarInset className="flex-1 min-w-0">
-          <header className="sticky top-0 z-10 flex h-14 items-center gap-3 border-b border-border bg-background/80 backdrop-blur px-4">
+          <header className="app-chrome sticky top-0 z-10 flex h-14 items-center gap-3 border-b border-border bg-background/80 backdrop-blur px-4">
             <SidebarTrigger />
             <div className="flex-1" />
             <button
@@ -139,7 +139,7 @@ function AuthedLayout() {
               {user?.email}
             </div>
           </header>
-          <div className="flex-1 p-4 sm:p-6 lg:p-8">
+          <div className="app-content flex-1 p-4 sm:p-6 lg:p-8">
             <Outlet />
           </div>
         </SidebarInset>

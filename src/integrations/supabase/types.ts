@@ -2540,6 +2540,120 @@ export type Database = {
         }
         Relationships: []
       }
+      invoices: {
+        Row: {
+          buyer: NonNullable<Json>
+          cancel_reason: string | null
+          cancelled_at: string | null
+          cancelled_by: string | null
+          cgst: number
+          consignee: NonNullable<Json>
+          created_at: string
+          created_by: string | null
+          details: NonNullable<Json>
+          id: string
+          igst: number
+          invoice_date: string
+          invoice_number: string
+          items: NonNullable<Json>
+          kind: string
+          party_id: string
+          remarks: string | null
+          round_off: number
+          sale_id: string | null
+          seller: NonNullable<Json>
+          sgst: number
+          status: string
+          taxable_value: number
+          total_amount: number
+          voucher_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          buyer: NonNullable<Json>
+          cancel_reason?: string | null
+          cancelled_at?: string | null
+          cancelled_by?: string | null
+          cgst?: number
+          consignee: NonNullable<Json>
+          created_at?: string
+          created_by?: string | null
+          details?: NonNullable<Json>
+          id?: string
+          igst?: number
+          invoice_date?: string
+          invoice_number: string
+          items: NonNullable<Json>
+          kind?: string
+          party_id: string
+          remarks?: string | null
+          round_off?: number
+          sale_id?: string | null
+          seller: NonNullable<Json>
+          sgst?: number
+          status?: string
+          taxable_value: number
+          total_amount: number
+          voucher_id?: string | null
+        }
+        Update: {
+          buyer?: NonNullable<Json>
+          cancel_reason?: string | null
+          cancelled_at?: string | null
+          cancelled_by?: string | null
+          cgst?: number
+          consignee?: NonNullable<Json>
+          created_at?: string
+          created_by?: string | null
+          details?: NonNullable<Json>
+          id?: string
+          igst?: number
+          invoice_date?: string
+          invoice_number?: string
+          items?: NonNullable<Json>
+          kind?: string
+          party_id?: string
+          remarks?: string | null
+          round_off?: number
+          sale_id?: string | null
+          seller?: NonNullable<Json>
+          sgst?: number
+          status?: string
+          taxable_value?: number
+          total_amount?: number
+          voucher_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "invoices_party_id_fkey"
+            columns: ["party_id"]
+            isOneToOne: false
+            referencedRelation: "parties"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "invoices_party_id_fkey"
+            columns: ["party_id"]
+            isOneToOne: false
+            referencedRelation: "party_balances"
+            referencedColumns: ["party_id"]
+          },
+          {
+            foreignKeyName: "invoices_sale_id_fkey"
+            columns: ["sale_id"]
+            isOneToOne: false
+            referencedRelation: "sales"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "invoices_voucher_id_fkey"
+            columns: ["voucher_id"]
+            isOneToOne: false
+            referencedRelation: "ledger_vouchers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       ledger_heads: {
         Row: {
           created_at: string
@@ -5706,6 +5820,10 @@ export type Database = {
         Args: { p_cooker_operation_id: string }
         Returns: boolean
       }
+      cancel_invoice: {
+        Args: { p_invoice_id: string; p_reason: string }
+        Returns: undefined
+      }
       cancel_issue_holding: {
         Args: { p_holding_entry_id: string }
         Returns: boolean
@@ -5836,6 +5954,21 @@ export type Database = {
           p_plant_batch_ids: string[]
         }
         Returns: string
+      }
+      create_invoice: {
+        Args: {
+          p_buyer?: Json
+          p_consignee?: Json
+          p_details?: Json
+          p_invoice_date: string
+          p_items: Json
+          p_kind?: string
+          p_party_id: string
+          p_remarks?: string
+          p_sale_id?: string
+          p_seller?: Json
+        }
+        Returns: Json
       }
       decide_money_entry: {
         Args: {

@@ -33,6 +33,12 @@ export const APP_TAB_OPTIONS = [
     roles: ["accounts"],
   },
   { path: "/accounts", label: "Accounts & Ledgers", group: "Finance", roles: ["accounts"] },
+  {
+    path: "/invoices",
+    label: "Bills",
+    group: "Finance",
+    roles: ["accounts", "sales_executive"],
+  },
   { path: "/cashbook", label: "Cashbook", group: "Finance", roles: ["accounts"] },
   { path: "/bankbook", label: "Bankbook", group: "Finance", roles: ["accounts"] },
   { path: "/loans", label: "Loans", group: "Finance", roles: ["accounts"] },

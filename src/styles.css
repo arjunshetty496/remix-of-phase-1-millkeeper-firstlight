@@ -228,3 +228,70 @@
     font-weight: 600;
   }
 }
+
+/* The printed bill: black on white like the paper form, whatever the app theme is. */
+.invoice-paper {
+  background: #fff;
+  color: #000;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 11px;
+  line-height: 1.35;
+  width: 100%;
+  max-width: 794px;
+  margin-inline: auto;
+  & .bill-box {
+    border: 1px solid #000;
+  }
+  & table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  & td,
+  & th {
+    border: 1px solid #000;
+    padding: 2px 4px;
+    vertical-align: top;
+    font-weight: normal;
+    text-align: left;
+  }
+  & .num {
+    text-align: right;
+    white-space: nowrap;
+  }
+  & .lbl {
+    font-size: 10px;
+  }
+  & b,
+  & .strong {
+    font-weight: 700;
+  }
+  & .no-top {
+    border-top: 0;
+  }
+  & .no-bottom {
+    border-bottom: 0;
+  }
+}
+
+/* Printing a bill: only the bill goes on the A4 page, not the menu or the buttons. */
+@media print {
+  @page {
+    size: A4;
+    margin: 8mm;
+  }
+  .app-chrome,
+  .print-hide {
+    display: none !important;
+  }
+  .app-content {
+    padding: 0 !important;
+  }
+  body {
+    background: #fff !important;
+  }
+  .invoice-paper {
+    max-width: none;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}

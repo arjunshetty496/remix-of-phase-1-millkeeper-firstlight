@@ -224,5 +224,6 @@ Decisions: start fresh with opening balances; old finance records stay as refere
   - Tried in a database run that was undone: undecided trucks are listed; borne by us without an amount stays listed and owes nothing; 1500 then changed to 1800 leaves the transporter owed 1800 with the first entry cancelled; switching to buyer clears it; an amount with no transporter and "supplier" on a sale are refused.
   - [ ] Not clicked in the app (no sign-in available). Cancelling an Intake truck after its freight was posted does not remove the freight; change it to "Supplier" from the recent list.
 - [ ] Phase 4 — Bill of Supply / Tax Invoice matching the uploaded sample, amount in words, print/PDF, WhatsApp.
+  - [ ] While making a bill: seller, buyer and consignee details can be edited for that bill, and the person chooses Bill of Supply or Tax Invoice (asked 30 Dec).
 - [ ] Phase 5 — Books: party ledgers and statements, Daybook, contra, party-to-party settlements, debit/credit notes, legacy records view; Cashbook and Bankbook are replaced then.
 - [ ] Phase 6 — Reports: Trial Balance, Profit & Loss, ageing, GSTR-1/HSN, e-Way Bill JSON, Tally export.
