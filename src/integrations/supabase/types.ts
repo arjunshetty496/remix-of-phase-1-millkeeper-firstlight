@@ -5714,6 +5714,70 @@ export type Database = {
         ComputedFields: never
         Relationships: []
       }
+      ledger_posted_lines: {
+        Row: {
+          account_id: string | null
+          credit: number | null
+          debit: number | null
+          head_id: string | null
+          ledger_name: string | null
+          line_id: string | null
+          line_no: number | null
+          narration: string | null
+          note: string | null
+          party_id: string | null
+          reference: string | null
+          voucher_date: string | null
+          voucher_id: string | null
+          voucher_number: number | null
+          voucher_type: string | null
+        }
+        ComputedFields: never
+        Relationships: [
+          {
+            foreignKeyName: "ledger_lines_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "account_balances"
+            referencedColumns: ["account_id"]
+          },
+          {
+            foreignKeyName: "ledger_lines_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ledger_lines_head_id_fkey"
+            columns: ["head_id"]
+            isOneToOne: false
+            referencedRelation: "ledger_heads"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ledger_lines_party_id_fkey"
+            columns: ["party_id"]
+            isOneToOne: false
+            referencedRelation: "parties"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ledger_lines_party_id_fkey"
+            columns: ["party_id"]
+            isOneToOne: false
+            referencedRelation: "party_balances"
+            referencedColumns: ["party_id"]
+          },
+          {
+            foreignKeyName: "ledger_lines_voucher_id_fkey"
+            columns: ["voucher_id"]
+            isOneToOne: false
+            referencedRelation: "ledger_vouchers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       party_balances: {
         Row: {
           balance: number | null
@@ -5815,6 +5879,10 @@ export type Database = {
       can_confirm_money_entries: {
         Args: { p_user_id: string }
         Returns: boolean
+      }
+      cancel_book_entry: {
+        Args: { p_reason: string; p_voucher_id: string }
+        Returns: string
       }
       cancel_cooker_unload: {
         Args: { p_cooker_operation_id: string }
@@ -5970,6 +6038,7 @@ export type Database = {
         }
         Returns: Json
       }
+      daybook: { Args: { p_from: string; p_to: string }; Returns: Json }
       decide_money_entry: {
         Args: {
           p_action: string
@@ -6147,6 +6216,14 @@ export type Database = {
         }
         Returns: undefined
       }
+      ledger_head_totals: {
+        Args: { p_from: string; p_to: string }
+        Returns: Json
+      }
+      ledger_statement: {
+        Args: { p_from: string; p_id: string; p_kind: string; p_to: string }
+        Returns: Json
+      }
       master_reset: { Args: Record<PropertyKey, never>; Returns: undefined }
       master_reset_legacy: {
         Args: Record<PropertyKey, never>
@@ -6195,6 +6272,7 @@ export type Database = {
         Returns: number
       }
       owner_exists: { Args: Record<PropertyKey, never>; Returns: boolean }
+      party_ageing: { Args: { p_as_of: string }; Returns: Json }
       peek_issue_to_unload_number: {
         Args: Record<PropertyKey, never>
         Returns: number
@@ -6253,6 +6331,21 @@ export type Database = {
           p_stage: string
         }
         Returns: string
+      }
+      record_book_entry: {
+        Args: {
+          p_account_id?: string
+          p_amount: number
+          p_entry_date?: string
+          p_head_key?: string
+          p_kind: string
+          p_notes?: string
+          p_party_id?: string
+          p_reference?: string
+          p_to_account_id?: string
+          p_to_party_id?: string
+        }
+        Returns: Json
       }
       record_combined_cooker_analysis: {
         Args: {
@@ -6563,6 +6656,7 @@ export type Database = {
         Args: { p_destination_id: string; p_source_type: string }
         Returns: boolean
       }
+      trial_balance: { Args: { p_as_of: string }; Returns: Json }
       unload_from_dried_batch: {
         Args: { p_dried_batch_id: string; p_unload_quantity: number }
         Returns: boolean

@@ -206,16 +206,10 @@ function TransactionsPage() {
           </Button>
         </div>
         <Link
-          to="/cashbook"
+          to="/books"
           className="ml-auto text-xs text-muted-foreground hover:text-foreground self-center"
         >
-          {t("Cashbook →")}
-        </Link>
-        <Link
-          to="/bankbook"
-          className="text-xs text-muted-foreground hover:text-foreground self-center"
-        >
-          {t("Bankbook →")}
+          {t("Books →")}
         </Link>
       </div>
       <Card>

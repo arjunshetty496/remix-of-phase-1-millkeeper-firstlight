@@ -39,8 +39,7 @@ export const APP_TAB_OPTIONS = [
     group: "Finance",
     roles: ["accounts", "sales_executive"],
   },
-  { path: "/cashbook", label: "Cashbook", group: "Finance", roles: ["accounts"] },
-  { path: "/bankbook", label: "Bankbook", group: "Finance", roles: ["accounts"] },
+  { path: "/books", label: "Books", group: "Finance", roles: ["accounts"] },
   { path: "/loans", label: "Loans", group: "Finance", roles: ["accounts"] },
   {
     path: "/suppliers",
@@ -125,6 +124,10 @@ export function normalizeAllowedTabs(value: unknown, role: AppRole): AppAccessPe
 }
 
 export function getRequiredTabsForRoute(pathname: string): AppTabPath[] {
+  // The accounts reports show the books, so they need the Books page, not only Reports.
+  if (pathname === "/reports/accounts" || pathname.startsWith("/reports/accounts/")) {
+    return ["/books"];
+  }
   const exactOrParent = APP_TAB_PATHS.find(
     (path) => pathname === path || pathname.startsWith(`${path}/`),
   );

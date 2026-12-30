@@ -1,21 +1,8 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { LedgerPage } from "@/components/ledger-page";
-import { useLanguage } from "@/lib/language";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 
+// This page became part of Books; old links and bookmarks still arrive there.
 export const Route = createFileRoute("/_authenticated/cashbook")({
-  head: () => ({ meta: [{ title: "Cashbook — Rice Mill Ops" }] }),
-  component: CashbookPage,
+  beforeLoad: () => {
+    throw redirect({ to: "/books", replace: true });
+  },
 });
-
-function CashbookPage() {
-  const { t } = useLanguage();
-  return (
-    <LedgerPage
-      title={t("Cashbook")}
-      description={t(
-        "Cash in (customer collections) and cash out (supplier payments, expenses). Updates automatically when the accountant records a cash transaction.",
-      )}
-      modes={["cash"]}
-    />
-  );
-}
