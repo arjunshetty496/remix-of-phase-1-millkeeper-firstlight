@@ -1,27 +1,5 @@
 {
   "version": "7",
   "dialect": "postgresql",
-  "entries": [
-    {
-      "idx": 0,
-      "version": "7",
-      "when": 1798609587216,
-      "tag": "0000_starting_rows",
-      "breakpoints": true
-    },
-    {
-      "idx": 1,
-      "version": "7",
-      "when": 1798609668523,
-      "tag": "0001_accounts_fixes",
-      "breakpoints": true
-    },
-    {
-      "idx": 2,
-      "version": "7",
-      "when": 1798610375858,
-      "tag": "0002_books_fixes",
-      "breakpoints": true
-    }
-  ]
+  "entries": []
 }
